@@ -186,6 +186,7 @@ playerCar(void)
 bool CarFlies(CVehicle *vehicle) { return flyingCar && vehicle == playerCar(); }
 bool CarHovers(CVehicle *vehicle) { return waterCar && vehicle == playerCar(); }
 bool CarNitro(CVehicle *vehicle) { return nitroCar && vehicle == playerCar(); }
+float CollisionMassFactor(const void *physical) { return ram && physical == playerCar() ? 1000.0f : 1.0f; }
 
 static wchar *
 carToggle(bool on, bool *disabled)
@@ -271,12 +272,11 @@ PaintPress(int8 action)
 	car->m_currentColour2 = CGeneral::GetRandomNumber() % 95;
 }
 
-// indestructible and the battering ram change the car itself: what they changed is put back when they go off or the
-// player gets out (if the car still exists)
+// indestructible changes the car itself: what it changed is put back when it goes off or the player gets out (if the
+// car still exists). (The battering ram changes nothing on the car: CollisionMassFactor.)
 static struct {
 	CVehicle *car;
 	bool bullet, fire, explosion, collision, melee;
-	float mass, turnMass;
 } changed;
 
 static bool
@@ -298,8 +298,6 @@ restoreCar(void)
 		changed.car->bExplosionProof = changed.explosion;
 		changed.car->bCollisionProof = changed.collision;
 		changed.car->bMeleeProof = changed.melee;
-		changed.car->m_fMass = changed.mass;
-		changed.car->m_fTurnMass = changed.turnMass;
 	}
 	changed.car = nil;
 }
@@ -308,9 +306,15 @@ static void
 updateCar(void)
 {
 	CVehicle *car = playerCar();
-	if(car != changed.car || !(indestructible || ram)){
+	// out of a car (or never in one): nothing to keep up - the game crashed here on being busted, out of the car with
+	// none remembered either (2026-12-02)
+	if(car == nil){
 		restoreCar();
-		if(car == nil || !(indestructible || ram))
+		return;
+	}
+	if(car != changed.car || !indestructible){
+		restoreCar();
+		if(car == nil || !indestructible)
 			return;
 		changed.car = car;
 		changed.bullet = car->bBulletProof;
@@ -318,22 +322,9 @@ updateCar(void)
 		changed.explosion = car->bExplosionProof;
 		changed.collision = car->bCollisionProof;
 		changed.melee = car->bMeleeProof;
-		changed.mass = car->m_fMass;
-		changed.turnMass = car->m_fTurnMass;
 	}
-	if(indestructible){
-		car->bBulletProof = car->bFireProof = car->bExplosionProof = car->bCollisionProof = car->bMeleeProof = true;
-		car->m_fHealth = Max(car->m_fHealth, 1000.0f);
-	}else{
-		car->bBulletProof = changed.bullet;
-		car->bFireProof = changed.fire;
-		car->bExplosionProof = changed.explosion;
-		car->bCollisionProof = changed.collision;
-		car->bMeleeProof = changed.melee;
-	}
-	// the ram: ten times heavier, so what it hits gives way and it keeps its speed (walls still stop it)
-	car->m_fMass = changed.mass * (ram ? 10.0f : 1.0f);
-	car->m_fTurnMass = changed.turnMass * (ram ? 10.0f : 1.0f);
+	car->bBulletProof = car->bFireProof = car->bExplosionProof = car->bCollisionProof = car->bMeleeProof = true;
+	car->m_fHealth = Max(car->m_fHealth, 1000.0f);
 }
 
 void

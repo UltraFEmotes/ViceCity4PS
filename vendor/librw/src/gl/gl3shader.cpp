@@ -326,11 +326,22 @@ Shader::create(const char **vsrc, const char **fsrc)
 
 	fail = linkprogram(vs, fs, &program);
 
+#ifdef LIBRW_PS4
+	// The PS4: the shader objects kept. The game died again and again in Piglet's draw, reading through a program's
+	// pixel-shader stage that was null (0x100 + 0xc200 + 16 = the fault address 0xc310, every time, whatever was drawn,
+	// 2026-12-02): Piglet's program seems to keep pointing into its shaders, which GL lets us delete once linked.
+	if(fail){
+		glDeleteShader(vs);
+		glDeleteShader(fs);
+		return nil;
+	}
+#else
 	glDeleteShader(vs);
 	glDeleteShader(fs);
 	if(fail){
 		return nil;
 	}
+#endif
 #ifdef LIBRW_PS4
 	{
 		// which sources a program is made of: the last chunk of each, an address to look up in the ELF (the slow-draw

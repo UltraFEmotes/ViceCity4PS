@@ -1,4 +1,7 @@
 #include "common.h"
+#ifdef __PS4__
+#include "vc4ps_cheats.h"
+#endif
 
 #include "World.h"
 #include "General.h"
@@ -607,6 +610,11 @@ CPhysical::ApplyCollision(CPhysical *B, CColPoint &colpoint, float &impulseA, fl
 			ispedcontactB = true;
 	}else
 		massFactorB = B->bIsHeavy ? 2.0f : 1.0f;
+#ifdef __PS4__
+	// VC4PS's battering ram: the player's car a thousand times heavier in collisions alone (extras/vc4ps_cheats.cpp)
+	massFactorA *= vc4ps::CollisionMassFactor(A);
+	massFactorB *= vc4ps::CollisionMassFactor(B);
+#endif
 
 	if(B->bInfiniteMass && !B->m_phy_flagA08){
 		ispedcontactB = false;

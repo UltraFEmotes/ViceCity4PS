@@ -58,6 +58,10 @@ bool CarFlies(CVehicle *vehicle);
 bool CarHovers(CVehicle *vehicle);
 bool CarNitro(CVehicle *vehicle);
 
+// asked by collisions (entities/Physical.cpp, ApplyCollision): how many times heavier an object counts - the player's
+// car with the battering ram on, so what it hits flies off and it keeps its line (its handling unchanged)
+float CollisionMassFactor(const void *physical);
+
 // every frame in play (skel/sdl2/sdl2.cpp): the toggles kept up
 void UpdateCheats(void);
 
