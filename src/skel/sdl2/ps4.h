@@ -3,6 +3,8 @@
 #pragma once
 #ifdef __PS4__
 
+#include <stdint.h>
+
 namespace ps4 {
 
 // The game's folder: the PC game's files (data/, models/, audio/, ...) copied here, plus reVC.ini, userfiles/ (saves)
@@ -26,6 +28,19 @@ void notify(const char *message);
 
 // Back to the home screen: the way a PS4 app ends (returning from main crashes it).
 [[noreturn]] void exitToHome(int code);
+
+// The pause menu's Options > PS4 Settings page (core/MenuScreensCustom.cpp), kept in reVC.ini [PS4].
+extern int8_t gLayout;    // controls: 0 GTA V's layout, 1 the classic one (ControllerConfig.cpp)
+extern int8_t gLightBar;  // 0 the wanted level (flashing red / blue) and otherwise the health colour, 1 the system's
+extern int8_t gVibration; // 0 off, 1 normal, 2 strong
+extern int8_t gFrameRate; // 0 30 fps, 1 60 fps, 2 unlocked
+
+// The page's text: keys the game's .gxt files don't have (CText::Get asks here last), or null.
+const uint16_t *text(const char *key);
+
+// The DualShock 4's light bar; resetLightBar gives it back to the system.
+void lightBar(uint8_t r, uint8_t g, uint8_t b);
+void resetLightBar(void);
 
 }
 

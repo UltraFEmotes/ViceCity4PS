@@ -31,6 +31,9 @@ long _dwOperatingSystemVersion;
 #include "AnimViewer.h"
 #include "Font.h"
 #include "MemoryMgr.h"
+#include "PlayerInfo.h"
+#include "PlayerPed.h"
+#include "Wanted.h"
 #ifdef __PS4__
 #include "ps4.h"
 #endif
@@ -255,8 +258,45 @@ psNativeTextureSupport(void)
  *****************************************************************************
  */
 
+#ifdef __PS4__
+static void _psInitializeVibration() {}
+// Options > PS4 Settings, every frame the pad is read: the game's shake as rumble (a duration in ms and a strength,
+// counted down here as the XInput path does in Pad.cpp), the light bar, the frame rate
+static void _psHandleVibration()
+{
+    CPad *pad = CPad::GetPad(0);
+    if (pad->ShakeDur < CTimer::GetTimeStepInMilliseconds())
+        pad->ShakeDur = 0;
+    else
+        pad->ShakeDur -= CTimer::GetTimeStepInMilliseconds();
+    if (pad->ShakeDur == 0)
+        pad->ShakeFreq = 0;
+    const float scale = ps4::gVibration == 0 ? 0.0f : ps4::gVibration == 1 ? 0.7f : 1.0f;
+    const float shake = pad->ShakeFreq / 255.0f * scale;
+    ps4::rumble(shake, shake);
+
+    CPlayerPed *ped = FindPlayerPed();
+    if (ps4::gLightBar != 0 || ped == nil || gGameState != GS_PLAYING_GAME)
+        ps4::resetLightBar();
+    else if (ped->m_pWanted && ped->m_pWanted->GetWantedLevel() > 0) {
+        // the police: red and blue, four times a second
+        if ((CTimer::GetTimeInMilliseconds() / 250) & 1)
+            ps4::lightBar(255, 0, 0);
+        else
+            ps4::lightBar(0, 0, 255);
+    } else {
+        // health: green at full, red when low
+        float h = Clamp(ped->m_fHealth / 100.0f, 0.0f, 1.0f);
+        ps4::lightBar((uint8)(255.0f * (1.0f - h)), (uint8)(255.0f * h), 0);
+    }
+
+    FrontEndMenuManager.m_PrefsFrameLimiter = ps4::gFrameRate != 2;
+    RsGlobal.maxFPS = ps4::gFrameRate == 1 ? 60 : 30;
+}
+#else
 static void _psInitializeVibration() {}
 static void _psHandleVibration() {}
+#endif
 
 /*
  *****************************************************************************

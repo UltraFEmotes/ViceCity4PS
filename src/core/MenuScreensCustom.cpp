@@ -30,6 +30,28 @@
 #include "IniFile.h"
 #include "CarCtrl.h"
 #include "Population.h"
+#ifdef __PS4__
+#include "ps4.h"
+#include "main.h"
+
+// Options > PS4 Settings (skel/sdl2/ps4.h; reVC.ini [PS4])
+static const char *ps4Layouts[] = { "FEP_GTV", "FEP_CLS" };
+static const char *ps4LightBars[] = { "FEP_LBG", "FEM_OFF" };
+static const char *ps4Vibrations[] = { "FEM_OFF", "FEP_NRM", "FEP_STR" };
+static const char *ps4FrameRates[] = { "FEP_F30", "FEP_F60", "FEP_FUN" };
+
+// a new layout: the pad's bindings made again from the defaults of that layout (ControllerConfig.cpp)
+static void Ps4LayoutAfterChange(int8 before, int8 after)
+{
+	if (before == after)
+		return;
+	for (int i = 0; i < MAX_CONTROLLERACTIONS; i++)
+		ControlsManager.ClearSettingsAssociatedWithAction((e_ControllerAction)i, JOYSTICK);
+	ControlsManager.ms_padButtonsInited = 0;
+	ControlsManager.InitDefaultControlConfigJoyPad(16);
+	SaveINIControllerSettings();
+}
+#endif
 
 // Menu screens array is at the bottom of the file.
 
@@ -648,6 +670,9 @@ CMenuScreenCustom aScreens[] = {
 #ifdef GRAPHICS_MENU_OPTIONS
 		 MENUACTION_CHANGEMENU,		"FET_GFX", {nil, SAVESLOT_NONE, MENUPAGE_GRAPHICS_SETTINGS}, 0, 0, MENUALIGN_CENTER,
 #endif
+#ifdef __PS4__
+		 MENUACTION_CHANGEMENU,		"FEO_PS4", {nil, SAVESLOT_NONE, MENUPAGE_PS4_SETTINGS}, 0, 0, MENUALIGN_CENTER,
+#endif
 		 MENUACTION_CHANGEMENU,		"FEO_LAN", {nil, SAVESLOT_NONE, MENUPAGE_LANGUAGE_SETTINGS}, 0, 0, MENUALIGN_CENTER,
 		 MENUACTION_PLAYERSETUP,	"FET_PS", {nil, SAVESLOT_NONE, MENUPAGE_SKIN_SELECT}, 0, 0, MENUALIGN_CENTER,
 		 MENUACTION_GOBACK,			"FEDS_TB", {nil, SAVESLOT_NONE, 0}, 0, 0, MENUALIGN_CENTER,
@@ -800,7 +825,17 @@ CMenuScreenCustom aScreens[] = {
 	},
 #endif
 
-		
+#ifdef __PS4__
+	// MENUPAGE_PS4_SETTINGS
+	{ "FEO_PS4", MENUPAGE_OPTIONS, new CCustomScreenLayout({40, 78, 25, true}), nil,
+		MENUACTION_CFO_SELECT, "FEP_LAY", { new CCFOSelect(&ps4::gLayout, "PS4", "ControlsLayout", ps4Layouts, ARRAY_SIZE(ps4Layouts), false, Ps4LayoutAfterChange) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_SELECT, "FEP_LBR", { new CCFOSelect(&ps4::gLightBar, "PS4", "LightBar", ps4LightBars, ARRAY_SIZE(ps4LightBars), false) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_SELECT, "FEP_VIB", { new CCFOSelect(&ps4::gVibration, "PS4", "Vibration", ps4Vibrations, ARRAY_SIZE(ps4Vibrations), false) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_SELECT, "FEP_FPS", { new CCFOSelect(&ps4::gFrameRate, "PS4", "FrameRate", ps4FrameRates, ARRAY_SIZE(ps4FrameRates), false) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_GOBACK,     "FEDS_TB", { nil, SAVESLOT_NONE, MENUPAGE_NONE }, 320, 0, MENUALIGN_CENTER,
+	},
+#endif
+
 #ifdef MISSION_REPLAY
 	// MENUPAGE_MISSION_RETRY = 57 on mobile
 

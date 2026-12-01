@@ -21,6 +21,66 @@ namespace ps4 {
 static int32_t userId = -1;
 static int32_t pad = -1;
 
+int8_t gLayout = 0;
+int8_t gLightBar = 0;
+int8_t gVibration = 1;
+int8_t gFrameRate = 0;
+
+const uint16_t *
+text(const char *key)
+{
+	static const struct { const char *key, *text; } table[] = {
+		{ "FEO_PS4", "PS4 Settings" },
+		{ "FEP_LAY", "Controls layout" },
+		{ "FEP_GTV", "GTA V" },
+		{ "FEP_CLS", "Classic" },
+		{ "FEP_LBR", "Light bar" },
+		{ "FEP_LBG", "Wanted level / health" },
+		{ "FEP_VIB", "Vibration" },
+		{ "FEP_NRM", "Normal" },
+		{ "FEP_STR", "Strong" },
+		{ "FEP_FPS", "Frame rate" },
+		{ "FEP_F30", "30 FPS" },
+		{ "FEP_F60", "60 FPS" },
+		{ "FEP_FUN", "Unlocked" },
+	};
+	static uint16_t wide[sizeof(table) / sizeof(table[0])][32];
+	for(size_t i = 0; i < sizeof(table) / sizeof(table[0]); i++){
+		if(strcmp(table[i].key, key) != 0)
+			continue;
+		if(wide[i][0] == 0){
+			size_t n = 0;
+			for(const char *c = table[i].text; *c && n < 31; c++)
+				wide[i][n++] = (uint8_t)*c;
+			wide[i][n] = 0;
+		}
+		return wide[i];
+	}
+	return nullptr;
+}
+
+static uint32_t lastLight = 0xFFFFFFFF;
+
+void
+lightBar(uint8_t r, uint8_t g, uint8_t b)
+{
+	uint32_t now = (uint32_t)r << 16 | (uint32_t)g << 8 | b;
+	if(pad < 0 || now == lastLight)
+		return;
+	OrbisPadColor color = { r, g, b, 0 };
+	scePadSetLightBar(pad, &color);
+	lastLight = now;
+}
+
+void
+resetLightBar(void)
+{
+	if(pad < 0 || lastLight == 0xFFFFFFFE)
+		return;
+	scePadResetLightBar(pad);
+	lastLight = 0xFFFFFFFE;
+}
+
 void
 notify(const char *message)
 {

@@ -6,6 +6,9 @@
 #endif
 #include "Frontend.h"
 #include "Messages.h"
+#ifdef __PS4__
+#include "ps4.h"
+#endif
 #include "Text.h"
 #include "Timer.h"
 
@@ -131,6 +134,11 @@ CText::Get(const char *key)
 		outstr = mission_keyArray.Search(key, mission_data.chars, &result);
 #else
 		outstr = mission_keyArray.Search(key, &result);
+#endif
+#ifdef __PS4__
+	if (!result)
+		if (const uint16_t *ps4Text = ps4::text(key))
+			return (wchar*)ps4Text;
 #endif
 	return outstr;
 }

@@ -9,6 +9,9 @@
 #include "Font.h"
 #include "Messages.h"
 #include "Frontend.h"
+#ifdef __PS4__
+#include "ps4.h"
+#endif
 #include "Ped.h"
 #include "PlayerPed.h"
 #include "Vehicle.h"
@@ -425,7 +428,7 @@ void CControllerConfigManager::InitDefaultControlConfigJoyPad(uint32 buttons)
 	// 3 Square, 4 Triangle, 5 L2, 6 R2, 7 L1, 8 R1, 9 touchpad, 10 L3, 11 R3, 13-16 D-pad up / right / down / left).
 	// On foot R2 fires and L2 aims, L1 / R1 change weapons; driving R2 accelerates, L2 brakes / reverses, R1 is the
 	// handbrake, L1 / Square look left / right (with Circle: the drive-by), D-pad right changes the radio station.
-	if (btn >= 16) {
+	if (btn >= 16 && ps4::gLayout == 0) {
 		SetControllerKeyAssociatedWithAction(PED_FIREWEAPON,                     6, JOYSTICK);
 		SetControllerKeyAssociatedWithAction(VEHICLE_ACCELERATE,                 6, JOYSTICK);
 		SetControllerKeyAssociatedWithAction(PED_LOCK_TARGET,                    5, JOYSTICK);

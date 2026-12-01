@@ -37,6 +37,17 @@ first thing to read when something goes wrong.
 
 Every binding can be changed in the game's Controller Setup menu. Button prompts show DualShock 4 buttons.
 
+## PS4 Settings
+
+Pause menu → Options → **PS4 Settings** (kept in `reVC.ini` under `[PS4]`):
+
+| Setting | Choices (default first) | What it does |
+|---|---|---|
+| Controls layout | GTA V, Classic | GTA V's layout above, or the original PS2-style one. Changing it resets the pad's bindings to that layout's defaults |
+| Light bar | Wanted level / health, Off | Flashes red and blue while the police are after you, otherwise green (full health) to red (low) |
+| Vibration | Normal, Strong, Off | The game's rumble (crashes, gunfire, explosions) on the DualShock 4 |
+| Frame rate | 30 FPS, 60 FPS, Unlocked | The game's frame limiter. Vice City was made for 30: some physics may act up above it (reVC's own to-do list) |
+
 ## Building (macOS or Linux)
 
 ```
