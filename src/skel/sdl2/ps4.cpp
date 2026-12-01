@@ -117,13 +117,9 @@ watchdog(void *)
 			         tick * 5, (unsigned long long)idle, flexible >> 20, gStage, gGlCall ? gGlCall : "-");
 			bootTrace(line);
 		}
-		if(idle >= 15 && !dumped){
-			dumped = true;
-			const int sent = pthread_kill(mainThread, SIGUSR1);
-			snprintf(line, sizeof(line), "watchdog: SIGUSR1 to the main thread: %d\n", sent);
-			bootTrace(line);
-		}else if(idle < 15)
-			dumped = false;
+		// (no SIGUSR1 to the main thread for its stack any more: without the handler, installCrashHandler, it would end
+		// the game; the stage and GL call in the line above say where it waits)
+		(void)dumped;
 	}
 	return nullptr;
 }
@@ -135,10 +131,11 @@ installCrashHandler(void)
 	memset(&action, 0, sizeof(action));
 	action.__sa_handler.__sa_sigaction = crashHandler; // (OpenOrbis's sa_sigaction macro names a member that isn't there)
 	action.sa_flags = SA_SIGINFO;
-	for(int signal : { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT })
-		sigaction(signal, &action, nullptr);
-	action.__sa_handler.__sa_sigaction = stuckHandler;
-	sigaction(SIGUSR1, &action, nullptr);
+	// No handler for fatal signals: on the console it was called with other arguments than FreeBSD's (1, 1, 0), faulted
+	// itself and hid the real crash (2026-12-01). The kernel's report (GoldHEN's klog, port 3232) has the faulting
+	// thread's registers and backtrace. crashHandler stays for reference.
+	(void)crashHandler;
+	(void)stuckHandler;
 	mainThread = pthread_self();
 	pthread_t thread;
 	pthread_create(&thread, nullptr, watchdog, nullptr);
