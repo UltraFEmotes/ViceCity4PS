@@ -10,6 +10,11 @@
 #include "Vehicle.h"
 #include "Wanted.h"
 #include "World.h"
+#include "Automobile.h"
+#include "Bike.h"
+#include "General.h"
+#include "Pools.h"
+#include "Timer.h"
 
 // the game's cheats (core/Pad.cpp), as its button codes run them
 void WeaponCheat1();
@@ -168,11 +173,175 @@ WeatherPress(int8 action)
 		weathers[weather].apply();
 }
 
+// --- the car the player drives
+
+static bool flyingCar, waterCar, nitroCar, indestructible, ram;
+
+static CVehicle *
+playerCar(void)
+{
+	return inGame() ? FindPlayerVehicle() : nil;
+}
+
+bool CarFlies(CVehicle *vehicle) { return flyingCar && vehicle == playerCar(); }
+bool CarHovers(CVehicle *vehicle) { return waterCar && vehicle == playerCar(); }
+bool CarNitro(CVehicle *vehicle) { return nitroCar && vehicle == playerCar(); }
+
+static wchar *
+carToggle(bool on, bool *disabled)
+{
+	*disabled = playerCar() == nil;
+	return text(*disabled ? "IN A CAR ONLY" : on ? "ON" : "OFF");
+}
+
+wchar *FlyingCarDraw(bool *disabled, bool) { return carToggle(flyingCar, disabled); }
+wchar *WaterCarDraw(bool *disabled, bool) { return carToggle(waterCar, disabled); }
+wchar *NitroCarDraw(bool *disabled, bool) { return carToggle(nitroCar, disabled); }
+wchar *IndestructibleDraw(bool *disabled, bool) { return carToggle(indestructible, disabled); }
+wchar *RamDraw(bool *disabled, bool) { return carToggle(ram, disabled); }
+
+wchar *
+CarActionDraw(bool *disabled, bool)
+{
+	*disabled = playerCar() == nil;
+	return text(*disabled ? "IN A CAR ONLY" : "");
+}
+
+static void
+toggle(bool *on, int8 action)
+{
+	if((action == FEOPTION_ACTION_SELECT || action == FEOPTION_ACTION_LEFT || action == FEOPTION_ACTION_RIGHT) &&
+	   playerCar() != nil)
+		*on = !*on;
+}
+
+void FlyingCarPress(int8 action) { toggle(&flyingCar, action); }
+void WaterCarPress(int8 action) { toggle(&waterCar, action); }
+void NitroCarPress(int8 action) { toggle(&nitroCar, action); }
+void IndestructiblePress(int8 action) { toggle(&indestructible, action); }
+void RamPress(int8 action) { toggle(&ram, action); }
+
+void
+RepairPress(int8 action)
+{
+	CVehicle *car = playerCar();
+	if(action != FEOPTION_ACTION_SELECT || car == nil)
+		return;
+	if(car->IsCar())
+		((CAutomobile*)car)->Fix();
+	else if(car->IsBike())
+		((CBike*)car)->Fix();
+	car->m_fHealth = 1000.0f;
+}
+
+void
+FlipPress(int8 action)
+{
+	CVehicle *car = playerCar();
+	if(action != FEOPTION_ACTION_SELECT || car == nil)
+		return;
+	// upright, facing the way it faced, a little above where it was
+	const CVector pos = car->GetPosition() + CVector(0.0f, 0.0f, 1.0f);
+	const float heading = car->GetForward().Heading();
+	car->SetHeading(heading);
+	car->SetPosition(pos);
+	car->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
+	car->m_vecTurnSpeed = CVector(0.0f, 0.0f, 0.0f);
+	car->GetMatrix().UpdateRW();
+	car->UpdateRwFrame();
+}
+
+void
+BoostPress(int8 action)
+{
+	CVehicle *car = playerCar();
+	if(action != FEOPTION_ACTION_SELECT || car == nil)
+		return;
+	// forward, about 100 km/h more
+	car->m_vecMoveSpeed += car->GetForward() * 0.55f;
+}
+
+void
+PaintPress(int8 action)
+{
+	CVehicle *car = playerCar();
+	if(action != FEOPTION_ACTION_SELECT || car == nil)
+		return;
+	car->m_currentColour1 = CGeneral::GetRandomNumber() % 95;
+	car->m_currentColour2 = CGeneral::GetRandomNumber() % 95;
+}
+
+// indestructible and the battering ram change the car itself: what they changed is put back when they go off or the
+// player gets out (if the car still exists)
+static struct {
+	CVehicle *car;
+	bool bullet, fire, explosion, collision, melee;
+	float mass, turnMass;
+} changed;
+
+static bool
+vehicleExists(CVehicle *vehicle)
+{
+	CVehiclePool *pool = CPools::GetVehiclePool();
+	for(int i = 0; i < pool->GetSize(); i++)
+		if(pool->GetSlot(i) == vehicle)
+			return true;
+	return false;
+}
+
+static void
+restoreCar(void)
+{
+	if(changed.car != nil && vehicleExists(changed.car)){
+		changed.car->bBulletProof = changed.bullet;
+		changed.car->bFireProof = changed.fire;
+		changed.car->bExplosionProof = changed.explosion;
+		changed.car->bCollisionProof = changed.collision;
+		changed.car->bMeleeProof = changed.melee;
+		changed.car->m_fMass = changed.mass;
+		changed.car->m_fTurnMass = changed.turnMass;
+	}
+	changed.car = nil;
+}
+
+static void
+updateCar(void)
+{
+	CVehicle *car = playerCar();
+	if(car != changed.car || !(indestructible || ram)){
+		restoreCar();
+		if(car == nil || !(indestructible || ram))
+			return;
+		changed.car = car;
+		changed.bullet = car->bBulletProof;
+		changed.fire = car->bFireProof;
+		changed.explosion = car->bExplosionProof;
+		changed.collision = car->bCollisionProof;
+		changed.melee = car->bMeleeProof;
+		changed.mass = car->m_fMass;
+		changed.turnMass = car->m_fTurnMass;
+	}
+	if(indestructible){
+		car->bBulletProof = car->bFireProof = car->bExplosionProof = car->bCollisionProof = car->bMeleeProof = true;
+		car->m_fHealth = Max(car->m_fHealth, 1000.0f);
+	}else{
+		car->bBulletProof = changed.bullet;
+		car->bFireProof = changed.fire;
+		car->bExplosionProof = changed.explosion;
+		car->bCollisionProof = changed.collision;
+		car->bMeleeProof = changed.melee;
+	}
+	// the ram: ten times heavier, so what it hits gives way and it keeps its speed (walls still stop it)
+	car->m_fMass = changed.mass * (ram ? 10.0f : 1.0f);
+	car->m_fTurnMass = changed.turnMass * (ram ? 10.0f : 1.0f);
+}
+
 void
 UpdateCheats(void)
 {
 	if(!inGame())
 		return;
+	updateCar();
 	CPlayerPed *player = FindPlayerPed();
 	if(neverWanted && player->m_pWanted->GetWantedLevel() > 0)
 		player->m_pWanted->SetWantedLevel(0);

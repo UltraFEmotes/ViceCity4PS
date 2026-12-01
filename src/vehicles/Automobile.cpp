@@ -1,4 +1,13 @@
 #include "common.h"
+#ifdef __PS4__
+#include "vc4ps_cheats.h"
+// VC4PS's vehicle cheats for the player's car alone (extras/vc4ps_cheats.cpp) next to the game's for every car
+#define HOVER_CHEAT (bHoverCheat || vc4ps::CarHovers(this))
+#define ALL_CAR_CHEAT (bAllCarCheat || vc4ps::CarFlies(this))
+#else
+#define HOVER_CHEAT bHoverCheat
+#define ALL_CAR_CHEAT bAllCarCheat
+#endif
 #include "main.h"
 
 #include "General.h"
@@ -279,6 +288,9 @@ CAutomobile::ProcessControl(void)
 	bRestingOnPhysical = false;
 
 	bool carHasNitro = bAllTaxisHaveNitro && GetStatus() == STATUS_PLAYER && IsTaxi();
+#ifdef __PS4__
+	carHasNitro = carHasNitro || vc4ps::CarNitro(this); // (VC4PS's vehicle cheats, extras/vc4ps_cheats.cpp)
+#endif
 
 	if(CReplay::IsPlayingBack())
 		return;
@@ -426,7 +438,7 @@ CAutomobile::ProcessControl(void)
 			}else
 				m_vecCentreOfMass.z = pHandling->CentreOfMass.z;
 
-			if(bHoverCheat)
+			if(HOVER_CHEAT)
 				DoHoverSuspensionRatios();
 
 			if(m_aSuspensionSpringRatio[0] < 1.0f && CSurfaceTable::GetAdhesionGroup(m_aWheelColPoints[0].surfaceB) == ADHESIVE_SAND ||
@@ -1414,9 +1426,9 @@ CAutomobile::ProcessControl(void)
 				FlyingControl(FLIGHT_MODEL_PLANE);
 		}else if(GetModelIndex() == MI_RCBARON){
 			FlyingControl(FLIGHT_MODEL_RCPLANE);
-		}else if(IsRealHeli() || bAllCarCheat){
+		}else if(IsRealHeli() || ALL_CAR_CHEAT){
 #ifdef RESTORE_ALLCARSHELI_CHEAT
-			if (bAllCarCheat)
+			if (ALL_CAR_CHEAT)
 				FlyingControl(FLIGHT_MODEL_HELI);
 			else
 #endif
@@ -2602,7 +2614,7 @@ CAutomobile::PreRender(void)
 	else
 		mat.SetRotateX(m_aWheelRotation[CARWHEEL_REAR_RIGHT]);
 	if(GetStatus() == STATUS_PLAYER){
-		if(bHoverCheat && m_aSuspensionSpringRatioPrev[CARWHEEL_REAR_RIGHT] < 1.0f &&
+		if(HOVER_CHEAT && m_aSuspensionSpringRatioPrev[CARWHEEL_REAR_RIGHT] < 1.0f &&
 		   m_aWheelColPoints[CARWHEEL_REAR_RIGHT].surfaceB == SURFACE_WATER){
 			// hovering on water
 			mat.RotateY(-HALFPI);
@@ -2643,7 +2655,7 @@ CAutomobile::PreRender(void)
 	else
 		mat.SetRotate(-m_aWheelRotation[CARWHEEL_REAR_LEFT], 0.0f, PI);
 	if(GetStatus() == STATUS_PLAYER){
-		if(bHoverCheat && m_aSuspensionSpringRatioPrev[CARWHEEL_REAR_LEFT] < 1.0f &&
+		if(HOVER_CHEAT && m_aSuspensionSpringRatioPrev[CARWHEEL_REAR_LEFT] < 1.0f &&
 		   m_aWheelColPoints[CARWHEEL_REAR_LEFT].surfaceB == SURFACE_WATER){
 			// hovering on water
 			mat.RotateY(HALFPI);
@@ -2685,7 +2697,7 @@ CAutomobile::PreRender(void)
 		else
 			mat.SetRotateX(m_aWheelRotation[CARWHEEL_REAR_RIGHT]);
 		if(GetStatus() == STATUS_PLAYER){
-			if(bHoverCheat && m_aSuspensionSpringRatioPrev[CARWHEEL_REAR_RIGHT] < 1.0f &&
+			if(HOVER_CHEAT && m_aSuspensionSpringRatioPrev[CARWHEEL_REAR_RIGHT] < 1.0f &&
 			   m_aWheelColPoints[CARWHEEL_REAR_RIGHT].surfaceB == SURFACE_WATER){
 				// hovering on water
 				mat.RotateY(-HALFPI);
@@ -2719,7 +2731,7 @@ CAutomobile::PreRender(void)
 		else
 			mat.SetRotate(-m_aWheelRotation[CARWHEEL_REAR_LEFT], 0.0f, PI);
 		if(GetStatus() == STATUS_PLAYER){
-			if(bHoverCheat && m_aSuspensionSpringRatioPrev[CARWHEEL_REAR_LEFT] < 1.0f &&
+			if(HOVER_CHEAT && m_aSuspensionSpringRatioPrev[CARWHEEL_REAR_LEFT] < 1.0f &&
 			   m_aWheelColPoints[CARWHEEL_REAR_LEFT].surfaceB == SURFACE_WATER){
 				// hovering on water
 				mat.RotateY(HALFPI);
@@ -2844,7 +2856,7 @@ CAutomobile::PreRender(void)
 		else
 			mat.SetRotate(m_aWheelRotation[CARWHEEL_FRONT_RIGHT], 0.0f, m_fSteerAngle);
 		if(GetStatus() == STATUS_PLAYER){
-			if(bHoverCheat && m_aSuspensionSpringRatioPrev[CARWHEEL_FRONT_RIGHT] < 1.0f &&
+			if(HOVER_CHEAT && m_aSuspensionSpringRatioPrev[CARWHEEL_FRONT_RIGHT] < 1.0f &&
 			   m_aWheelColPoints[CARWHEEL_FRONT_RIGHT].surfaceB == SURFACE_WATER){
 				// hovering on water
 				mat.RotateY(-HALFPI);
@@ -2885,7 +2897,7 @@ CAutomobile::PreRender(void)
 		else
 			mat.SetRotate(-m_aWheelRotation[CARWHEEL_FRONT_LEFT], 0.0f, PI+m_fSteerAngle);
 		if(GetStatus() == STATUS_PLAYER){
-			if(bHoverCheat && m_aSuspensionSpringRatioPrev[CARWHEEL_FRONT_LEFT] < 1.0f &&
+			if(HOVER_CHEAT && m_aSuspensionSpringRatioPrev[CARWHEEL_FRONT_LEFT] < 1.0f &&
 			   m_aWheelColPoints[CARWHEEL_FRONT_LEFT].surfaceB == SURFACE_WATER){
 				// hovering on water
 				mat.RotateY(HALFPI);
@@ -3733,7 +3745,7 @@ CAutomobile::ProcessBuoyancy(void)
 		CVector initialSpeed = m_vecMoveSpeed;
 
 		if(m_modelIndex == MI_SEASPAR && impulseRatio < 3.0f && (GetUp().z > -0.5f || impulseRatio < 0.6f) ||
-		   CVehicle::bHoverCheat && GetStatus() == STATUS_PLAYER && GetUp().z > 0.1f){
+		   HOVER_CHEAT && GetStatus() == STATUS_PLAYER && GetUp().z > 0.1f){
 			bIsInWater = false;
 			bIsDrowning = false;
 		}else if(heliHitWaterHard || impulseRatio > 1.0f ||

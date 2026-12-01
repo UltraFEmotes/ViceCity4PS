@@ -860,6 +860,7 @@ CMenuScreenCustom aScreens[] = {
 		MENUACTION_CFO_DYNAMIC, "FEP_CNW", { new CCFODynamic(nil, nil, nil, vc4ps::NeverWantedDraw, vc4ps::NeverWantedPress) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_CFO_DYNAMIC, "FEP_CGM", { new CCFODynamic(nil, nil, nil, vc4ps::GodModeDraw, vc4ps::GodModePress) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_CHANGEMENU,  "FEP_CMR", { nil, SAVESLOT_NONE, MENUPAGE_PS4_CHEATS_WORLD }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CHANGEMENU,  "FEP_CVH", { nil, SAVESLOT_NONE, MENUPAGE_PS4_CHEATS_VEHICLE }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_GOBACK,      "FEDS_TB", { nil, SAVESLOT_NONE, MENUPAGE_NONE }, 320, 0, MENUALIGN_CENTER,
 	},
 
@@ -875,6 +876,20 @@ CMenuScreenCustom aScreens[] = {
 		MENUACTION_CFO_DYNAMIC, "FEP_CBU", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::BlowUpCarsPress) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_CFO_DYNAMIC, "FEP_CMY", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::MayhemPress) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_CFO_DYNAMIC, "FEP_CEA", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::EveryoneAttacksPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_GOBACK,      "FEDS_TB", { nil, SAVESLOT_NONE, MENUPAGE_NONE }, 320, 0, MENUALIGN_CENTER,
+	},
+
+	// MENUPAGE_PS4_CHEATS_VEHICLE: the car the player drives
+	{ "FEP_CVH", MENUPAGE_PS4_CHEATS, new CCustomScreenLayout({40, 78, 25, true}), nil,
+		MENUACTION_CFO_DYNAMIC, "FEP_VFL", { new CCFODynamic(nil, nil, nil, vc4ps::FlyingCarDraw, vc4ps::FlyingCarPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_VWA", { new CCFODynamic(nil, nil, nil, vc4ps::WaterCarDraw, vc4ps::WaterCarPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_VNI", { new CCFODynamic(nil, nil, nil, vc4ps::NitroCarDraw, vc4ps::NitroCarPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_VIN", { new CCFODynamic(nil, nil, nil, vc4ps::IndestructibleDraw, vc4ps::IndestructiblePress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_VRA", { new CCFODynamic(nil, nil, nil, vc4ps::RamDraw, vc4ps::RamPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_VRE", { new CCFODynamic(nil, nil, nil, vc4ps::CarActionDraw, vc4ps::RepairPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_VUP", { new CCFODynamic(nil, nil, nil, vc4ps::CarActionDraw, vc4ps::FlipPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_VBO", { new CCFODynamic(nil, nil, nil, vc4ps::CarActionDraw, vc4ps::BoostPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_VPA", { new CCFODynamic(nil, nil, nil, vc4ps::CarActionDraw, vc4ps::PaintPress) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_GOBACK,      "FEDS_TB", { nil, SAVESLOT_NONE, MENUPAGE_NONE }, 320, 0, MENUALIGN_CENTER,
 	},
 #endif
