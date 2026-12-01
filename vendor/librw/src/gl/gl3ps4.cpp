@@ -210,6 +210,7 @@ static void flushDeletes(void);
 //   draw-timing: every 5 s, one frame's draws timed on the GPU (timedDraw)
 //   skin-white, skin-normals: the skinned characters' colour as white / their normals (gl3shader.cpp)
 //   no-rim: reVC's rim lights off (src/extras/custompipes_gl.cpp)
+//   gsemu: the PS2 alpha-test emulation's two draws (gl3render.cpp; off on the PS4: Piglet crashed in them)
 //   readback     each frame read back from the GPU and enlarged on the CPU into VideoOut buffers of our own: shows a
 //                picture where Piglet's swap doesn't, but glReadPixels takes ~80 ms a frame even at 320x180.
 //                readback-640 / readback-1280: drawn at 640x360 (enlarged 2x) / 1280x720. swap-too: Piglet's swap too.

@@ -8,7 +8,7 @@ Tested on a PS4 on firmware **13.50 with GoldHEN**. It boots, installs itself fr
 
 ## Progress
 
-Rough estimates as of 2026-12-01, from playing it on the console.
+Rough estimates as of 2026-12-02, from playing it on the console.
 
 | Area | Done | State |
 |---|---:|---|
@@ -18,16 +18,17 @@ Rough estimates as of 2026-12-01, from playing it on the console.
 | Performance | ![85%](https://progress-bar.xyz/85/) | 60-120 fps at 720p (the menu at the 120 cap). 1080p not tried yet |
 | Memory | ![80%](https://progress-bar.xyz/80/) | Graphics in their own 512 MiB video pool; no more slow picture decay. A small leftover still under watch |
 | Audio | ![90%](https://progress-bar.xyz/90/) | Radio, speech, effects and cutscene audio play |
-| Controls | ![85%](https://progress-bar.xyz/85/) | DualShock 4 with a GTA V layout or the classic one, vibration, light bar, right-stick car camera, PlayStation button prompts |
-| Menus and PS4 settings | ![70%](https://progress-bar.xyz/70/) | PS4 Settings page: layout, light bar, vibration, frame rate, FPS counter |
-| Stability | ![60%](https://progress-bar.xyz/60/) | Plays for long stretches; occasional crashes are being tracked down from the console's crash reports |
-| Saving and loading | ![50%](https://progress-bar.xyz/50/) | Should work (saves go to `/data/GTAVC/userfiles`), not confirmed on the console yet |
-| **Overall** | ![80%](https://progress-bar.xyz/80/) | **Playable** |
+| Controls and aiming | ![85%](https://progress-bar.xyz/85/) | DualShock 4 with a GTA V layout or the classic one, GTA V-style aiming (zoom, over the shoulder, aim assist, hit markers, recoil), vibration, light bar, right-stick car camera, PlayStation button prompts that follow the layout, circle to go back |
+| VC4PS Settings and cheats | ![85%](https://progress-bar.xyz/85/) | The port's own settings page (layout, aiming, button icons, light bar, vibration, frame rate, FPS counter, vehicle camera) and a cheat menu: player, world, and your vehicle (flying, on water, nitro, indestructible, battering ram, ...) |
+| Stability | ![65%](https://progress-bar.xyz/65/) | Plays for long stretches. A recurring crash inside Piglet's draw (a program's pixel stage null) is being worked around; each crash's kernel report is read |
+| Saving and loading | ![40%](https://progress-bar.xyz/40/) | Saving reported not working; the save path is fixed for the PS4 and each attempt logged, not confirmed yet |
+| **Overall** | ![82%](https://progress-bar.xyz/82/) | **Playable** |
 
 ## What's next
 
 **Fixes**
-- Random crashes in mission play: the last one (a car's wheels drawn from an empty buffer) is guarded against now, the cause is still being traced
+- Random crashes in Piglet's draw: a program whose pixel stage is null. Most came through the PS2 alpha-test emulation's double draw, which is off on the PS4 now - to be confirmed in play
+- Saving (the path fixed, the result logged - to be confirmed)
 - Skipping a cutscene crashes the game
 - Cutscene characters lit properly by the room's lamps, instead of the minimum-light workaround
 - The sniper scope and the drunk / blur effects copy the screen, which is very slow on the PS4: they need a GPU-side version
@@ -35,8 +36,9 @@ Rough estimates as of 2026-12-01, from playing it on the console.
 - Remove the diagnostics that are only there for bring-up (per-frame counters, lighting readouts)
 
 **Features**
-- **Cheat / trainer menu**: health, armour, weapons, wanted level, vehicles, weather, time of day
-- More PS4 settings: resolution (720p / 1080p), colour filter, rim lighting, touchpad action, deadzones and camera sensitivity
+- Moving while aiming a scope (the sniper rifle)
+- Tuning the GTA V aiming with play (snap, friction, zoom, recoil)
+- More VC4PS settings: resolution (720p / 1080p), colour filter, rim lighting, touchpad action, deadzones and camera sensitivity
 - 1080p
 - A release package and a simpler install guide
 

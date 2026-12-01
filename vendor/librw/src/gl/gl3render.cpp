@@ -61,10 +61,21 @@ drawInst_GSemu(InstanceDataHeader *header, InstanceData *inst)
 		drawInst_simple(header, inst);
 }
 
+#ifdef LIBRW_PS4
+namespace ps4 { bool displayOption(const char *word); }
+#endif
+
 void
 drawInst(InstanceDataHeader *header, InstanceData *inst)
 {
+#ifdef LIBRW_PS4
+	// The PS4: no PS2 alpha-test emulation (one draw, not two with depth writes switched off between them) unless
+	// gsemu (reVC-display.txt). Three of four crashes in Piglet's draw (a program's pixel stage null, the fault address
+	// 0xc310) came through drawInst_GSemu - fading buildings, car parts, glass (2026-12-02).
+	if(rw::GetRenderState(rw::GSALPHATEST) && ps4::displayOption("gsemu"))
+#else
 	if(rw::GetRenderState(rw::GSALPHATEST))
+#endif
 		drawInst_GSemu(header, inst);
 	else
 		drawInst_simple(header, inst);
