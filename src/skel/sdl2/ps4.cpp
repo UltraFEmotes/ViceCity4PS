@@ -1,6 +1,7 @@
 #ifdef __PS4__
 
 #include "ps4.h"
+#include "ps4_install.h"
 
 #include <SDL.h>
 
@@ -15,6 +16,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <string>
 
 namespace ps4 {
 
@@ -111,6 +113,21 @@ gameFile(const char *rel)
 	return stat(path, &st) == 0;
 }
 
+// the installer's progress: the log for each file, a notification every 20%
+static void
+installProgress(const char *what, float fraction)
+{
+	static int lastStep = 0;
+	printf("[install] %3d%% %s\n", (int)(fraction * 100.0f), what);
+	const int step = (int)(fraction * 5.0f);
+	if(step > lastStep && step < 5){
+		lastStep = step;
+		char text[96];
+		snprintf(text, sizeof(text), "Installing GTA Vice City: %d%%", step * 20);
+		notify(text);
+	}
+}
+
 // reVC's own files (gamefiles/ in the repository: updated text, fonts, the DualShock 4 button textures), carried in
 // the package as /app0/gamefiles: copied into the game folder where missing or of another size.
 static void
@@ -160,15 +177,20 @@ startup(void)
 	setvbuf(stdout, nullptr, _IOLBF, 0);
 	setvbuf(stderr, nullptr, _IONBF, 0);
 	printf("[ps4] reVC - game folder %s\n", kGameFolder);
-	sceSystemServiceHideSplashScreen();
 
-	// the PC game's files: without them nothing can start
+	// the PC game's files: copied over by hand, or installed here from the two disc images (once; the boot splash stays
+	// up meanwhile, notifications tell how far it is)
 	if(!gameFile("data/gta_vc.dat") || !gameFile("models/gta3.img")){
-		notify("Game files not found. Copy your PC GTA Vice City folder's contents (data, models, audio, ...) "
-		       "into /data/GTAVC on the PS4.");
-		sleep(6);
-		exitToHome(2);
+		notify("Installing GTA Vice City from the disc images (only this once, a few minutes)...");
+		std::string error = installFromDiscs(kGameFolder, installProgress);
+		if(!error.empty()){
+			notify((error + " Or copy your PC GTA Vice City folder's contents into /data/GTAVC.").c_str());
+			sleep(8);
+			exitToHome(2);
+		}
+		notify("GTA Vice City installed. The two .iso files in /data/GTAVC can be deleted now (1.3 GB).");
 	}
+	sceSystemServiceHideSplashScreen();
 	installGameFiles("/app0/gamefiles", kGameFolder);
 	chdir(kGameFolder); // ps4/compat/ps4_paths.c: the current directory relative paths start from
 

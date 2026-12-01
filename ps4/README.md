@@ -10,7 +10,8 @@ own copy of the PC game: its files are copied to the console, nothing of the gam
 | What | Where | Notes |
 |---|---|---|
 | `IV0000-REVC00001_00-REVCPS4000000000.pkg` | install it (GoldHEN's package installer) | `ps4/build/pkg/` after building |
-| The PC game's files: `data/`, `models/`, `audio/`, `anim/`, `movies/`, `mp3/`, `skins/`, `TEXT/`, `txd/`... | `/data/GTAVC/` | from your Steam / Rockstar Launcher / disc install of GTA Vice City. Without `data/gta_vc.dat` and `models/gta3.img` the game shows a notification and closes |
+| **Either** the two PC disc images (`.iso`, any names) | `/data/GTAVC/` | installed by the game itself at its first start (below) |
+| **or** the PC game's installed files: `data/`, `models/`, `Audio/`, `anim/`, `movies/`, `TEXT/`, `txd/`... | `/data/GTAVC/` | from your Steam / Rockstar Launcher / disc install. Without `data/gta_vc.dat` and `models/gta3.img` (and no disc images) the game shows a notification and closes |
 | `libScePigletv2VSH.sprx`, `libSceShaccVSH.sprx` | `/data/self/system/common/lib/` | Sony's OpenGL ES library and its shader compiler (retail firmware lacks the compiler). Not distributed here: the same pair other GLES homebrew uses (the Super Mario 64 port, RetroArch). Ship of Harkinian's PS4 install guide lists sizes and hashes |
 
 Copy everything over GoldHEN's FTP server (port 2121) in **binary** mode; a text-mode transfer corrupts the `.sprx`
@@ -19,6 +20,17 @@ package and copied into `/data/GTAVC` at start.
 
 `/data/GTAVC` also gets `reVC.ini` (settings), `userfiles/` (saves) and **`reVC.log`** - everything the game prints, the
 first thing to read when something goes wrong.
+
+## Installing from the disc images
+
+With the two PC discs' images in `/data/GTAVC` and no game files yet, the first start installs the game itself
+(`src/skel/sdl2/ps4_install.cpp`): the boot splash stays up and notifications count up to 100%. Disc 1's InstallShield
+cabinets (data1.hdr / data1.cab / data2.cab, read inside the image through libunshield's file callbacks - no
+temporary copies) give the "App Executables" file group, which is the game folder (840 MB); disc 2's `Audio/` (the
+radio stations, cutscene audio) is copied next to it. Afterwards the images can be deleted (1.3 GB).
+
+Checked on the build machine (`ps4/tools/install_test.cpp`, the same code): all 1,324 files from disc 1 identical to
+`unshield x`'s, all 99 audio files identical to disc 2's, 16 s on an M-series Mac.
 
 ## Controls (GTA V's layout, the default)
 
@@ -68,6 +80,7 @@ artwork: without them the tile is reVC's logo.
 - **Graphics** (`vendor/librw/src/gl/gl3ps4.cpp`, `LIBRW_PS4` in `gl3device.cpp`): librw's GL3 driver on Piglet's
   OpenGL ES 2.0, through EGL. Module loading, the Piglet memory configurations and the swap interval follow Ship of
   Harkinian's PS4 port (MIT). The screen is 1920x1080.
+- **Installer**: zlib 1.3.1 and unshield 1.6.2 (MIT) for disc 1's cabinets.
 - **Sound**: OpenAL Soft 1.23.1 with its SDL2 backend on OpenOrbis's SDL2 (PS4 audio driver); mpg123 1.32.10 for the
   MP3 radio. Both built by `build.py` into `ps4/deps/sysroot`.
 - **Input** (`src/skel/sdl2/ps4.cpp`): the DualShock 4 through scePad into the SDL2 skeleton's CapturePad; the layout

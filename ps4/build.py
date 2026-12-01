@@ -32,6 +32,11 @@ SOURCES = {
                "87b2c17fe0c979d3ef38eeceff6362b35b28ac8589fbf1854b5be75c9ab6557c", "mpg123-1.32.10"),
     "openal": ("https://github.com/kcat/openal-soft/archive/refs/tags/1.23.1.tar.gz",
                "dfddf3a1f61059853c625b7bb03de8433b455f2f79f89548cbcbd5edca3d4a4a", "openal-soft-1.23.1"),
+    # the installer (src/skel/sdl2/ps4_install.cpp): InstallShield cabinets on the PC disc 1
+    "zlib": ("https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz",
+             "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23", "zlib-1.3.1"),
+    "unshield": ("https://github.com/twogood/unshield/archive/refs/tags/1.6.2.tar.gz",
+                 "a937ef596ad94d16e7ed2c8553ad7be305798dcdcfd65ae60210b1e54ab51a2f", "unshield-1.6.2"),
 }
 
 TITLE = "GTA: Vice City (reVC)"
@@ -74,7 +79,7 @@ def fetch(name):
     url, sha, folder = SOURCES[name]
     src = os.path.join(DEPS, "src")
     os.makedirs(src, exist_ok=True)
-    archive = os.path.join(src, url.rsplit("/", 1)[1] if "mpg123" in url else "openal-soft-" + url.rsplit("/", 1)[1])
+    archive = os.path.join(src, folder + (".tar.bz2" if url.endswith(".bz2") else ".tar.gz"))
     if not os.path.isfile(archive):
         log("download " + url)
         urllib.request.urlretrieve(url, archive)
@@ -96,7 +101,7 @@ def cmake_configure(src, build, oo, extra):
 
 def build_deps(oo, force):
     stamp = os.path.join(SYSROOT, "deps.stamp")
-    inputs = hashlib.sha256((open(TOOLCHAIN_FILE).read() + repr(SOURCES)).encode()).hexdigest()
+    inputs = hashlib.sha256((open(TOOLCHAIN_FILE).read() + repr(SOURCES) + open(__file__).read()).encode()).hexdigest()
     if not force and os.path.isfile(stamp) and open(stamp).read() == inputs:
         return
     shutil.rmtree(SYSROOT, ignore_errors=True)
@@ -120,6 +125,32 @@ def build_deps(oo, force):
                      "-DALSOFT_RTKIT=OFF", "-DALSOFT_BACKEND_SDL2=ON", "-DALSOFT_REQUIRE_SDL2=ON"]
                     + ["-DALSOFT_BACKEND_%s=OFF" % x for x in off])
     run(["ninja", "-C", b, "install"])
+    z = fetch("zlib")
+    b = os.path.join(DEPS, "build", "zlib")
+    shutil.rmtree(b, ignore_errors=True)
+    cmake_configure(z, b, oo, ["-DCMAKE_INSTALL_PREFIX=" + SYSROOT, "-DZLIB_BUILD_EXAMPLES=OFF"])
+    run(["ninja", "-C", b, "zlibstatic"])
+    os.makedirs(os.path.join(SYSROOT, "lib"), exist_ok=True)
+    built = next(os.path.join(b, n) for n in ("libz.a", "libzlibstatic.a") if os.path.isfile(os.path.join(b, n)))
+    shutil.copyfile(built, os.path.join(SYSROOT, "lib", "libz.a"))  # (libzlibstatic.a where CMake doesn't know the system)
+    for h in ("zlib.h",):
+        shutil.copyfile(os.path.join(z, h), os.path.join(SYSROOT, "include", h))
+    shutil.copyfile(os.path.join(b, "zconf.h"), os.path.join(SYSROOT, "include", "zconf.h"))
+    un = fetch("unshield")
+    b = os.path.join(DEPS, "build", "unshield")
+    shutil.rmtree(b, ignore_errors=True)
+    cmake_configure(un, b, oo, ["-DBUILD_STATIC=ON", "-DUSE_OUR_OWN_MD5=ON",
+                                "-DZLIB_INCLUDE_DIR=" + os.path.join(SYSROOT, "include"),
+                                "-DZLIB_LIBRARY=" + os.path.join(SYSROOT, "lib", "libz.a")])
+    run(["ninja", "-C", b, "libunshield", "md5"])
+    lib = os.path.join(SYSROOT, "lib", "libunshield.a")
+    shutil.copyfile(os.path.join(b, "lib", "libunshield.a"), lib)
+    # its own MD5 (USE_OUR_OWN_MD5) is an object library that only a shared libunshield takes in: added by hand
+    md5 = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(b, "lib", "md5")) for f in fs if f.endswith((".o", ".obj"))]
+    ar = next(os.path.join(h, "llvm-ar") for h in ("/opt/homebrew/opt/llvm/bin", "/usr/local/opt/llvm/bin", "/usr/bin")
+              if os.path.isfile(os.path.join(h, "llvm-ar")))
+    run([ar, "rs", lib] + md5)
+    shutil.copyfile(os.path.join(un, "lib", "libunshield.h"), os.path.join(SYSROOT, "include", "libunshield.h"))
     with open(stamp, "w") as f:
         f.write(inputs)
 
