@@ -160,6 +160,18 @@ CCutsceneObject::SetupLighting(void)
 {
 	ActivateDirectional();
 	SetAmbientColoursForPedsCarsAndObjects();
+#ifdef __PS4__
+	// The PS4: at least some ambient light. Indoor cutscenes have ambient 2/255 and no sun, the characters lit by the
+	// room's lamps as extra directional lights - which don't reach them here yet: they came out black (2026-12-01).
+	{
+		const float floor = 0.3f;
+		RwRGBAReal ambient = ((rw::Light*)pAmbient)->color; // (fakerw has no RpLightGetColor)
+		if(Max(ambient.red, Max(ambient.green, ambient.blue)) < floor){
+			ambient.red = ambient.green = ambient.blue = floor;
+			RpLightSetColor(pAmbient, &ambient);
+		}
+	}
+#endif
 
 	if(bRenderScorched){
 		WorldReplaceNormalLightsWithScorched(Scene.world, 0.1f);

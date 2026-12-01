@@ -79,7 +79,7 @@ artwork: without them the tile is reVC's logo.
   the program auth id and auth info Piglet needs; the package category `gde` for the same reason.
 - **Graphics** (`vendor/librw/src/gl/gl3ps4.cpp`, `LIBRW_PS4` in `gl3device.cpp`): librw's GL3 driver on Piglet's
   OpenGL ES 2.0, through EGL. Module loading, the Piglet memory configurations and the swap interval follow Ship of
-  Harkinian's PS4 port (MIT). The screen is 1920x1080.
+  Harkinian's PS4 port (MIT). The game renders at 320x180 and scales to 1280x720 for native VideoOut.
 - **Installer**: zlib 1.3.1 and unshield 1.6.2 (MIT) for disc 1's cabinets.
 - **Sound**: OpenAL Soft 1.23.1 with its SDL2 backend on OpenOrbis's SDL2 (PS4 audio driver); mpg123 1.32.10 for the
   MP3 radio. Both built by `build.py` into `ps4/deps/sysroot`.

@@ -391,6 +391,13 @@ CPostFX::Render(RwCamera *cam, uint32 red, uint32 green, uint32 blue, uint32 blu
 {
 	PUSH_RENDERGROUP("CPostFX::Render");
 
+#ifdef __PS4__
+	// Normal and Mobile copy the whole screen into a texture each frame, which Piglet does through the CPU at ~0.34 us
+	// a pixel: 2.6 s a frame at 720p, enough to hang the console's video (2026-12-01). Simple doesn't read the screen.
+	if(EffectSwitch == POSTFX_NORMAL || EffectSwitch == POSTFX_MOBILE)
+		EffectSwitch = POSTFX_SIMPLE;
+#endif
+
 	if(pFrontBuffer == nil)
 		Open(cam);
 	assert(pFrontBuffer);

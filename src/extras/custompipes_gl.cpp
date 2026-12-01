@@ -19,6 +19,10 @@
 #error "Need librw for EXTENDED_PIPELINES"
 #endif
 
+#ifdef LIBRW_PS4
+namespace rw { namespace gl3 { namespace ps4 { bool displayOption(const char *word); } } }
+#endif
+
 namespace CustomPipes {
 
 static int32 u_viewVec;
@@ -413,13 +417,21 @@ uploadRimData(bool enable)
 	glUniform4fv(U(u_rampEnd), 1, (float*)&col);
 }
 
+#ifdef LIBRW_PS4
+// no-rim (reVC-display.txt, vendor/librw/src/gl/gl3ps4.cpp): the rim lights off - the cutscenes' characters and objects
+// came out blue on the PS4 (2026-12-01)
+static bool NoRim(void) { return ::rw::gl3::ps4::displayOption("no-rim"); }
+#else
+static bool NoRim(void) { return false; }
+#endif
+
 static void
 rimSkinRenderCB(rw::Atomic *atomic, rw::gl3::InstanceDataHeader *header)
 {
 	using namespace rw;
 	using namespace rw::gl3;
 
-	if(!RimlightEnable){
+	if(!RimlightEnable || NoRim()){
 		gl3::skinRenderCB(atomic, header);
 		return;
 	}
@@ -462,7 +474,7 @@ rimRenderCB(rw::Atomic *atomic, rw::gl3::InstanceDataHeader *header)
 	using namespace rw;
 	using namespace rw::gl3;
 
-	if(!RimlightEnable){
+	if(!RimlightEnable || NoRim()){
 		gl3::defaultRenderCB(atomic, header);
 		return;
 	}

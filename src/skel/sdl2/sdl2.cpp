@@ -524,6 +524,32 @@ RwBool IsForegroundApp()
 RwBool
 psSelectDevice()
 {
+#ifdef __PS4__
+    // The PS4 renderer supplies one fixed mode without an SDL video subsystem.
+    RwVideoMode mode;
+    ps4::bootTrace("video: selecting PS4 display\n");
+    if (!RwEngineSetSubSystem(0))
+        return FALSE;
+    if (!RwEngineGetVideoModeInfo(&mode, 0) || !RwEngineSetVideoMode(0))
+        return FALSE;
+    GcurSel = 0;
+    GcurSelVM = 0;
+    RsGlobal.maximumWidth = RsGlobal.width = mode.width;
+    RsGlobal.maximumHeight = RsGlobal.height = mode.height;
+    PSGLOBAL(fullScreen) = TRUE;
+#ifdef IMPROVED_VIDEOMODE
+    FrontEndMenuManager.m_nPrefsSubsystem = 0;
+    FrontEndMenuManager.m_nPrefsWidth = mode.width;
+    FrontEndMenuManager.m_nPrefsHeight = mode.height;
+    FrontEndMenuManager.m_nPrefsDepth = mode.depth;
+    FrontEndMenuManager.m_nPrefsWindowed = 0;
+    FrontEndMenuManager.m_nDisplayVideoMode = 0;
+    FrontEndMenuManager.m_nPrefsVideoMode = 0;
+    FrontEndMenuManager.m_nSelectedScreenMode = 0;
+#endif
+    ps4::bootTrace("video: PS4 display selected\n");
+    return TRUE;
+#else
     RwVideoMode			vm;
     RwInt32				subSysNum;
     RwInt32				AutoRenderer = 0;
@@ -722,6 +748,7 @@ psSelectDevice()
     RwD3D8EngineSetMultiSamplingLevels(1 << FrontEndMenuManager.m_nPrefsMSAALevel);
 #endif
     return TRUE;
+#endif // __PS4__
 }
 
 bool IsThisJoystickBlacklisted(int i)
@@ -1477,11 +1504,17 @@ main(int argc, char *argv[])
      * Initialize the platform independent data.
      * This will in turn initialize the platform specific data...
      */
+#ifdef __PS4__
+    ps4::bootTrace("main: before rsINITIALIZE\n");
+#endif
     if( RsEventHandler(rsINITIALIZE, nil) == rsEVENTERROR )
     {
         return FALSE;
     }
 
+#ifdef __PS4__
+    ps4::bootTrace("main: rsINITIALIZE complete\n");
+#endif
     for(i=1; i<argc; i++)
     {
         RsEventHandler(rsPREINITCOMMANDLINE, argv[i]);
@@ -1498,6 +1531,9 @@ main(int argc, char *argv[])
 
     ControlsManager.MakeControllerActionsBlank();
     ControlsManager.InitDefaultControlConfiguration();
+#ifdef __PS4__
+    ps4::bootTrace("main: controls initialized; before rsRWINITIALIZE\n");
+#endif
 
     /*
      * Initialize the 3D (RenderWare) components of the app...
@@ -1509,7 +1545,13 @@ main(int argc, char *argv[])
         return 0;
     }
 
+#ifdef __PS4__
+    ps4::bootTrace("main: rsRWINITIALIZE complete\n");
+#endif
     psPostRWinit();
+#ifdef __PS4__
+    ps4::bootTrace("main: psPostRWinit complete\n");
+#endif
 
     ControlsManager.InitDefaultControlConfigMouse(MousePointerStateHelper.GetMouseSetUp());
 
@@ -1585,6 +1627,9 @@ main(int argc, char *argv[])
 	}
 #endif
 
+#ifdef __PS4__
+    ps4::bootTrace("main: entering game loop\n");
+#endif
     while ( TRUE )
     {
         RwInitialised = TRUE;
@@ -1595,7 +1640,15 @@ main(int argc, char *argv[])
         pos.x = RsGlobal.maximumWidth * 0.5f;
         pos.y = RsGlobal.maximumHeight * 0.5f;
 
+#ifdef __PS4__
+        ps4::bootTrace("loop: before mouse positioning\n");
+#endif
         RsMouseSetPos(&pos);
+#ifdef __PS4__
+        ps4::bootTrace("loop: mouse positioned\n");
+        int lastTracedState = -1;
+        bool tracedInput = false;
+#endif
 
         /*
         * Enter the message processing loop...
@@ -1626,7 +1679,19 @@ main(int argc, char *argv[])
         while( !RsGlobal.quit && !FrontEndMenuManager.m_bWantToRestart && !SDL_QuitRequested())
 #endif
         {
+#ifdef __PS4__
+            if (!tracedInput) ps4::bootTrace("loop: before first input\n");
+#endif
             inputEventHandler();
+#ifdef __PS4__
+            if (!tracedInput) { ps4::bootTrace("loop: first input complete\n"); tracedInput = true; }
+            if (lastTracedState != (int)gGameState) {
+                char trace[64];
+                snprintf(trace, sizeof(trace), "loop: state %d\n", (int)gGameState);
+                ps4::bootTrace(trace);
+                lastTracedState = (int)gGameState;
+            }
+#endif
 
 #ifndef MASTER
             if (gbModelViewer) {
@@ -1728,10 +1793,19 @@ main(int argc, char *argv[])
 
 						printf("Into TheGame!!!\n");
 #else
+#ifdef __PS4__
+                        ps4::bootTrace("loop: before first loading screen\n");
+#endif
                         LoadingScreen(nil, nil, "loadsc0");
+#ifdef __PS4__
+                        ps4::bootTrace("loop: first loading screen complete\n");
+#endif
 #endif
                         if ( !CGame::InitialiseOnceAfterRW() )
                             RsGlobal.quit = TRUE;
+#ifdef __PS4__
+                        ps4::bootTrace("loop: initialise once complete\n");
+#endif
 
 #ifdef PS2_MENU
                         gGameState = GS_INIT_PLAYING_GAME;

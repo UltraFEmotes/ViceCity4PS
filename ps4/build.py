@@ -39,14 +39,14 @@ SOURCES = {
                  "a937ef596ad94d16e7ed2c8553ad7be305798dcdcfd65ae60210b1e54ab51a2f", "unshield-1.6.2"),
 }
 
-TITLE = "GTA: Vice City (reVC)"
+TITLE = "Grand Theft Auto: Vice City"
 TITLE_ID = "REVC00001"
 CONTENT_ID = "IV0000-REVC00001_00-REVCPS4000000000"
 # what Piglet needs from the application (Ship of Harkinian's PS4 port, package.sh): this program auth id and auth info
 PAID = "0x3800000000000035"
 AUTHINFO = ("000000000000000000000000001C004000FF000000000080000000000000000000000000000000000000008000400040000000000000"
             "008000000000000000080040FFFF000000F00000000000000000000000000000000000000000000000000000000000000000000000"
-            "0000000000000000000000000000000000000000000000000000")
+            "0000000000000000000000000000000000000000000000000000000000")  # 136 bytes, as OpenOrbis's Piglet sample
 
 
 def log(message):
@@ -235,7 +235,7 @@ def rootdir(gp4, files):
         f.write(text)
 
 
-def package(oo, elf, icon, background):
+def package(oo, elf, icon, background, category="gde"):
     stage = os.path.join(BUILD, "pkg", TITLE_ID)
     shutil.rmtree(stage, ignore_errors=True)
     os.makedirs(os.path.join(stage, "sce_sys", "about"))
@@ -255,9 +255,11 @@ def package(oo, elf, icon, background):
         shutil.copyfile(os.path.join(ROOT, "res", "images", "logo_1024.png"), os.path.join(stage, "icon_src.png"))
         convert_image(os.path.join(stage, "icon_src.png"), os.path.join(stage, "sce_sys", "icon0.png"), 512, 512)
         os.remove(os.path.join(stage, "icon_src.png"))
+    # no pic1.png (the background --background used to give): the system keeps it on screen over Piglet's picture
+    # (Spyro's PS4 port, docs/ps4-build.md; here a black screen on firmware 13.50 while OpenOrbis's Piglet sample, which
+    # has none, showed its picture - 2026-12-01)
     if background:
-        convert_image(background, os.path.join(stage, "sce_sys", "pic1.png"), 1920, 1080)
-        files.append("sce_sys/pic1.png")
+        log("background: not packaged (it would cover the game's picture)")
     # reVC's own files (the game copies them into /data/GTAVC at start: src/skel/sdl2/ps4.cpp)
     for folder, _, names in os.walk(os.path.join(ROOT, "gamefiles")):
         for name in names:
@@ -271,7 +273,7 @@ def package(oo, elf, icon, background):
     run([pkgtool, "sfo_new", sfo], cwd=stage, env=env)
     # category gde: what Piglet needs (with the auth info above)
     for key, kind, size, value in (("APP_TYPE", "Integer", "4", "1"), ("APP_VER", "Utf8", "8", "01.00"),
-                                   ("ATTRIBUTE", "Integer", "4", "0"), ("CATEGORY", "Utf8", "4", "gde"),
+                                   ("ATTRIBUTE", "Integer", "4", "0"), ("CATEGORY", "Utf8", "4", category),
                                    ("FORMAT", "Utf8", "4", "obs"), ("CONTENT_ID", "Utf8", "48", CONTENT_ID),
                                    ("DOWNLOAD_DATA_SIZE", "Integer", "4", "0"), ("SYSTEM_VER", "Integer", "4", "1020"),
                                    ("TITLE", "Utf8", "128", TITLE), ("TITLE_ID", "Utf8", "12", TITLE_ID),
@@ -293,13 +295,16 @@ def main():
     parser.add_argument("--clean", action="store_true")
     parser.add_argument("--icon")
     parser.add_argument("--background")
+    # gde (the default): a non-game application, what Piglet needs (Spyro's PS4 port: with gd, eglGetDisplay refused);
+    # gd: a game, to see whether Piglet starts that way on a console
+    parser.add_argument("--category", choices=["gde", "gd"], default="gde")
     args = parser.parse_args()
     oo = toolchain(args.toolchain)
     build_deps(oo, args.clean)
     if args.what == "deps":
         return
     elf = build_game(oo, args.clean)
-    package(oo, elf, artwork("icon", args.icon), artwork("background", args.background))
+    package(oo, elf, artwork("icon", args.icon), artwork("background", args.background), args.category)
 
 
 if __name__ == "__main__":

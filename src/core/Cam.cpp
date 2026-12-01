@@ -37,7 +37,11 @@ extern float fRangePlayerRadius;
 extern float fCloseNearClipLimit;
 
 #ifdef FREE_CAM
+#ifdef __PS4__
+bool CCamera::bFreeCam = true; // the PS4: the right stick turns the camera in vehicles too, as GTA V (Display: Free Cam)
+#else
 bool CCamera::bFreeCam = false;
+#endif
 int nPreviousMode = -1;
 #endif
 

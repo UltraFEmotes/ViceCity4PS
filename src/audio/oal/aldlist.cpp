@@ -25,6 +25,12 @@
 #include "aldlist.h"
 
 #ifdef AUDIO_OAL
+#ifdef __PS4__
+namespace ps4 { void bootTrace(const char *); }
+#define PS4_ENUM_TRACE(message) ps4::bootTrace(message)
+#else
+#define PS4_ENUM_TRACE(message) ((void)0)
+#endif
 /* 
  * Init call
  */
@@ -40,9 +46,12 @@ ALDeviceList::ALDeviceList()
 
 	defaultDeviceIndex = 0;
 
+	PS4_ENUM_TRACE("audio enum: before extension query\n");
 	if (alcIsExtensionPresent(NULL, "ALC_ENUMERATION_EXT")) {
+		PS4_ENUM_TRACE("audio enum: before device strings\n");
 		devices = (char *)alcGetString(NULL, ALC_ALL_DEVICES_SPECIFIER);
 		defaultDeviceName = (char *)alcGetString(NULL, ALC_DEFAULT_ALL_DEVICES_SPECIFIER);
+		PS4_ENUM_TRACE("audio enum: device strings returned\n");
 		
 		index = 0;
 		// go through device list (each device terminated with a single NULL, list terminated with double NULL)
@@ -50,19 +59,27 @@ ALDeviceList::ALDeviceList()
 			if (strcmp(defaultDeviceName, devices) == 0) {
 				defaultDeviceIndex = index;
 			}
+			PS4_ENUM_TRACE("audio enum: before open device\n");
 			ALCdevice *device = alcOpenDevice(devices);
+			PS4_ENUM_TRACE("audio enum: device open returned\n");
 			if (device) {
+				PS4_ENUM_TRACE("audio enum: before create context\n");
 				ALCcontext *context = alcCreateContext(device, NULL);
+				PS4_ENUM_TRACE("audio enum: context creation returned\n");
 				if (context) {
+					PS4_ENUM_TRACE("audio enum: before make current\n");
 					alcMakeContextCurrent(context);
+					PS4_ENUM_TRACE("audio enum: context current\n");
 					// if new actual device name isn't already in the list, then add it...
 					actualDeviceName = alcGetString(device, ALC_ALL_DEVICES_SPECIFIER);
+					PS4_ENUM_TRACE("audio enum: device name returned\n");
 					if ((actualDeviceName != NULL) && (strlen(actualDeviceName) > 0)) {
 						ALDEVICEINFO &ALDeviceInfo = aDeviceInfo[nNumOfDevices++];
 						ALDeviceInfo.bSelected = true;
 						ALDeviceInfo.SetName(actualDeviceName);
 						alcGetIntegerv(device, ALC_MAJOR_VERSION, sizeof(int), &ALDeviceInfo.iMajorVersion);
 						alcGetIntegerv(device, ALC_MINOR_VERSION, sizeof(int), &ALDeviceInfo.iMinorVersion);
+						PS4_ENUM_TRACE("audio enum: version read\n");
 
 						// Check for ALC Extensions
 						if (alcIsExtensionPresent(device, "ALC_EXT_CAPTURE") == AL_TRUE)
@@ -92,18 +109,25 @@ ALDeviceList::ALDeviceList()
 							ALDeviceInfo.Extensions |= ADEXT_EAX_RAM;
 
 						// Get Source Count
+						PS4_ENUM_TRACE("audio enum: before source probe\n");
 						ALDeviceInfo.uiSourceCount = GetMaxNumSources();
+						PS4_ENUM_TRACE("audio enum: source probe complete\n");
 					}
+					PS4_ENUM_TRACE("audio enum: before release context\n");
 					alcMakeContextCurrent(NULL);
 					alcDestroyContext(context);
+					PS4_ENUM_TRACE("audio enum: context destroyed\n");
 				}
+				PS4_ENUM_TRACE("audio enum: before close device\n");
 				alcCloseDevice(device);
+				PS4_ENUM_TRACE("audio enum: device closed\n");
 			}
 			devices += strlen(devices) + 1;
 			index += 1;
 		}
 	}
 
+	PS4_ENUM_TRACE("audio enum: complete\n");
 	ResetFilters();
 }
 

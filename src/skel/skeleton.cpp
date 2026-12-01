@@ -300,6 +300,9 @@ RsRwTerminate(void)
 /*
  *****************************************************************************
  */
+#ifdef __PS4__
+namespace ps4 { void bootTrace(const char *); }
+#endif
 RwBool
 RsRwInitialize(void *displayID)
 {
@@ -309,6 +312,9 @@ RsRwInitialize(void *displayID)
 	 * Start RenderWare...
 	 */
 	 
+#ifdef __PS4__
+	ps4::bootTrace("rw: before engine init\n");
+#endif
 	if (!RwEngineInit(psGetMemoryFunctions(), 0, rsRESOURCESDEFAULTARENASIZE))
 	{
 		return (FALSE);
@@ -317,6 +323,9 @@ RsRwInitialize(void *displayID)
 	/*
 	 * Install any platform specific file systems...
 	 */
+#ifdef __PS4__
+	ps4::bootTrace("rw: engine init complete\n");
+#endif
 	psInstallFileSystem();
 	
 	/*
@@ -327,6 +336,9 @@ RsRwInitialize(void *displayID)
 	/*
 	 * Attach all plugins...
 	 */
+#ifdef __PS4__
+	ps4::bootTrace("rw: before plugin attach\n");
+#endif
 	if (RsEventHandler(rsPLUGINATTACH, nil) == rsEVENTERROR)
 	{
 		return (FALSE);
@@ -335,6 +347,9 @@ RsRwInitialize(void *displayID)
 	/*
 	 * Attach input devices...
 	 */
+#ifdef __PS4__
+	ps4::bootTrace("rw: plugin attach complete\n");
+#endif
 	if (RsEventHandler(rsINPUTDEVICEATTACH, nil) == rsEVENTERROR)
 	{
 		return (FALSE);
@@ -342,12 +357,18 @@ RsRwInitialize(void *displayID)
 	
 	openParams.displayID = displayID;
 
+#ifdef __PS4__
+	ps4::bootTrace("rw: before engine open\n");
+#endif
 	if (!RwEngineOpen(&openParams))
 	{
 		RwEngineTerm();
 		return (FALSE);
 	}
 	
+#ifdef __PS4__
+	ps4::bootTrace("rw: engine open complete\n");
+#endif
 	if (RsEventHandler(rsSELECTDEVICE, displayID) == rsEVENTERROR)
 	{
 		RwEngineClose();
@@ -355,6 +376,9 @@ RsRwInitialize(void *displayID)
 		return (FALSE);
 	}
 	
+#ifdef __PS4__
+	ps4::bootTrace("rw: before engine start\n");
+#endif
 	if (!RwEngineStart())
 	{
 		RwEngineClose();
@@ -365,6 +389,9 @@ RsRwInitialize(void *displayID)
 	/*
 	 * Register loaders for an image with a particular file extension...
 	 */
+#ifdef __PS4__
+	ps4::bootTrace("rw: engine started\n");
+#endif
 	RsEventHandler(rsREGISTERIMAGELOADER, nil);
 
 	psNativeTextureSupport();

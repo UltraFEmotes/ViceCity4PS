@@ -286,7 +286,7 @@ void makeDirs(const std::string &path)
 {
 	for(size_t i = 1; i <= path.size(); i++)
 		if(i == path.size() || path[i] == '/')
-			mkdir(path.substr(0, i).c_str(), 0755);
+			mkdir(path.substr(0, i).c_str(), 0777); // FTP can reach what the game installs
 }
 
 bool exists(const std::string &path)

@@ -168,7 +168,11 @@ void RestoreDefDisplay(int8 action) {
 		FrontEndMenuManager.m_PrefsCutsceneBorders = true;
 	#endif
 	#ifdef FREE_CAM
+		#ifdef __PS4__
+		TheCamera.bFreeCam = true; // (Cam.cpp)
+		#else
 		TheCamera.bFreeCam = false;
+		#endif
 	#endif
 	#ifdef PED_CAR_DENSITY_SLIDERS
 		CIniFile::LoadIniFile();
@@ -832,6 +836,7 @@ CMenuScreenCustom aScreens[] = {
 		MENUACTION_CFO_SELECT, "FEP_LBR", { new CCFOSelect(&ps4::gLightBar, "PS4", "LightBar", ps4LightBars, ARRAY_SIZE(ps4LightBars), false) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_CFO_SELECT, "FEP_VIB", { new CCFOSelect(&ps4::gVibration, "PS4", "Vibration", ps4Vibrations, ARRAY_SIZE(ps4Vibrations), false) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_CFO_SELECT, "FEP_FPS", { new CCFOSelect(&ps4::gFrameRate, "PS4", "FrameRate", ps4FrameRates, ARRAY_SIZE(ps4FrameRates), false) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_SELECT, "FEP_FPC", { new CCFOSelect(&ps4::gFpsCounter, "PS4", "FpsCounter", off_on, 2, false) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_GOBACK,     "FEDS_TB", { nil, SAVESLOT_NONE, MENUPAGE_NONE }, 320, 0, MENUALIGN_CENTER,
 	},
 #endif

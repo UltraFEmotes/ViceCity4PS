@@ -77,6 +77,9 @@
 #include "VarConsole.h"
 #ifdef USE_OUR_VERSIONING
 #include "GitSHA1.h"
+#ifdef __PS4__
+#include "ps4.h"
+#endif
 #endif
 
 GlobalScene Scene;
@@ -517,6 +520,9 @@ PreAllocateRwObjects(void)
 }
 #endif
 
+#ifdef __PS4__
+namespace ps4 { void bootTrace(const char *); }
+#endif
 static RwBool 
 Initialise3D(void *param)
 {
@@ -529,12 +535,18 @@ Initialise3D(void *param)
 
 	if (RsRwInitialize(param))
 	{
+#ifdef __PS4__
+		ps4::bootTrace("3d: RsRwInitialize complete\n");
+#endif
 		POP_MEMID();
 
 #ifdef DEBUGMENU
 		DebugMenuInit();
 		DebugMenuPopulate();
 #endif // !DEBUGMENU
+#ifdef __PS4__
+		ps4::bootTrace("3d: before CGame::InitialiseRenderWare\n");
+#endif
 		return CGame::InitialiseRenderWare();
 	}
 	POP_MEMID();
@@ -1493,6 +1505,24 @@ Render2dStuff(void)
 	CDarkel::DrawMessages();
 	CGarages::PrintMessages();
 	CPad::PrintErrorMessage();
+#ifdef __PS4__
+	if(ps4::gFpsCounter){
+		// the PS4 Settings page's FPS counter: top left, small, with a shadow
+		char str[16];
+		wchar text[16];
+		sprintf(str, "%d FPS", (int)(ps4::framesPerSecond() + 0.5f));
+		AsciiToUnicode(str, text);
+		CFont::SetBackgroundOff();
+		CFont::SetScale(SCREEN_SCALE_X(0.6f), SCREEN_SCALE_Y(0.9f));
+		CFont::SetPropOn();
+		CFont::SetJustifyOn();
+		CFont::SetFontStyle(FONT_STANDARD);
+		CFont::SetDropShadowPosition(1);
+		CFont::SetDropColor(CRGBA(0, 0, 0, 255));
+		CFont::SetColor(CRGBA(255, 255, 255, 255));
+		CFont::PrintString(SCREEN_SCALE_X(10.0f), SCREEN_SCALE_Y(10.0f), text);
+	}
+#endif
 	CFont::DrawFonts();
 #ifndef MASTER
 	COcclusion::Render();
@@ -1706,13 +1736,23 @@ popret:	POP_MEMID();	// MEMID_RENDER
 void
 FrontendIdle(void)
 {
+#ifdef __PS4__
+	static bool traceFirstFrame = true;
+	if (traceFirstFrame) ps4::bootTrace("frontend: begin first frame\n");
+#endif
 	CDraw::CalculateAspectRatio();
 	CTimer::Update();
 	CSprite2d::SetRecipNearClip(); // this should be on InitialiseRenderWare according to PS2 asm. seems like a bug fix
 	CSprite2d::InitPerFrame();
 	CFont::InitPerFrame();
 	CPad::UpdatePads();
+#ifdef __PS4__
+	if (traceFirstFrame) ps4::bootTrace("frontend: input updated\n");
+#endif
 	FrontEndMenuManager.Process();
+#ifdef __PS4__
+	if (traceFirstFrame) ps4::bootTrace("frontend: menu processed\n");
+#endif
 
 	if(RsGlobal.quit)
 		return;
@@ -1720,18 +1760,33 @@ FrontendIdle(void)
 	CameraSize(Scene.camera, nil, SCREEN_VIEWWINDOW, SCREEN_ASPECT_RATIO);
 	CVisibilityPlugins::SetRenderWareCamera(Scene.camera);
 	RwCameraClear(Scene.camera, &gColourTop, CLEARMODE);
+#ifdef __PS4__
+	if (traceFirstFrame) ps4::bootTrace("frontend: camera cleared\n");
+#endif
 	if(!RsCameraBeginUpdate(Scene.camera))
 		return;
+#ifdef __PS4__
+	if (traceFirstFrame) ps4::bootTrace("frontend: camera update begun\n");
+#endif
 
 	DefinedState(); // seems redundant, but breaks resolution change.
 	RenderMenus();
+#ifdef __PS4__
+	if (traceFirstFrame) ps4::bootTrace("frontend: menu rendered\n");
+#endif
 #ifdef XBOX_MESSAGE_SCREEN
 	FrontEndMenuManager.DrawOverlays();
 #endif
 	DoFade();
 	Render2dStuffAfterFade();
 	CFont::DrawFonts();
+#ifdef __PS4__
+	if (traceFirstFrame) ps4::bootTrace("frontend: before present\n");
+#endif
 	DoRWStuffEndOfFrame();
+#ifdef __PS4__
+	if (traceFirstFrame) { ps4::bootTrace("frontend: first frame present call returned\n"); traceFirstFrame = false; }
+#endif
 }
 
 void

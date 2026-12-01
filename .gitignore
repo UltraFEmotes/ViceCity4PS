@@ -364,3 +364,6 @@ codewarrior/Release/
 codewarrior/Debug/
 
 src/extras/GitSHA1.cpp
+
+# Sony's Piglet modules for local testing: never committed
+ps4/local-modules/

@@ -50,8 +50,15 @@ void tbInit()
 #endif
 }
 
+#ifdef __PS4__
+namespace ps4 { extern const char *volatile gStage; }
+#endif
+
 void tbStartTimer(int32 unk, Const char *name)
 {
+#ifdef __PS4__
+	ps4::gStage = name; // the stage the watchdog names when the main thread hangs (skel/sdl2/ps4.cpp)
+#endif
 	strcpy(TimerBar.Timers[TimerBar.count].name, name);
 	TimerBar.Timers[TimerBar.count].unk = unk;
 	TimerBar.Timers[TimerBar.count].startTime = (float)CTimer::GetCurrentTimeInCycles() / (float)CTimer::GetCyclesPerFrame();

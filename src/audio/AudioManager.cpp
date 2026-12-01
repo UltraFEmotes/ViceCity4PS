@@ -12,6 +12,9 @@
 #include "World.h"
 #include "ZoneCull.h"
 #include "debugmenu.h"
+#ifdef __PS4__
+namespace ps4 { void bootTrace(const char *); }
+#endif
 
 #ifdef DEBUGMENU
 SETTWEAKPATH("Audio");
@@ -64,9 +67,18 @@ cAudioManager::~cAudioManager()
 void
 cAudioManager::Initialise()
 {
+#ifdef __PS4__
+	ps4::bootTrace("audio: manager initialise\n");
+#endif
 	if (!m_bIsInitialised) {
 		PreInitialiseGameSpecificSetup();
+#ifdef __PS4__
+		ps4::bootTrace("audio: before sample manager\n");
+#endif
 		m_bIsInitialised = SampleManager.Initialise();
+#ifdef __PS4__
+		ps4::bootTrace("audio: sample manager returned\n");
+#endif
 		if (m_bIsInitialised) {
 #ifdef EXTERNAL_3D_SOUND
 			m_nActiveSamples = SampleManager.GetMaximumSupportedChannels();

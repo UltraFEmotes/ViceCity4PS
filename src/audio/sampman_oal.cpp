@@ -160,12 +160,34 @@ void EAX_SetAll(const EAXLISTENERPROPERTIES *allparameters)
 		EFX_Set(ALEffect, allparameters);
 }
 
+#ifdef __PS4__
+namespace ps4 { void bootTrace(const char *); }
+#define PS4_AUDIO_TRACE(message) ps4::bootTrace(message)
+#else
+#define PS4_AUDIO_TRACE(message) ((void)0)
+#endif
 static void
 add_providers()
 {
 	SampleManager.SetNum3DProvidersAvailable(0);
 
+#ifdef __PS4__
+	// PS4 has one output device. Avoid opening a temporary context just to probe it:
+	// that context's teardown crashes on this platform during startup.
+	providers[0].id = NULL;
+	strcpy(providers[0].name, "OPENAL SOFT");
+	providers[0].sources = MAXCHANNELS;
+	providers[0].bSupportsFx = false;
+	SampleManager.Set3DProviderName(0, providers[0].name);
+	SampleManager.SetNum3DProvidersAvailable(1);
+	for(int j = 1; j < MAXPROVIDERS; j++)
+		SampleManager.Set3DProviderName(j, NULL);
+	defaultProvider = 0;
+	PS4_AUDIO_TRACE("audio: using default PS4 provider\n");
+#else
+	PS4_AUDIO_TRACE("audio: enumerate devices\n");
 	static ALDeviceList DeviceList;
+	PS4_AUDIO_TRACE("audio: enumeration returned\n");
 	ALDeviceList *pDeviceList = &DeviceList;
 
 	if ((pDeviceList) && (pDeviceList->GetNumDevices()))
@@ -223,6 +245,7 @@ add_providers()
 		//if ( defaultProvider > MAXPROVIDERS )
 		defaultProvider = 0;
 	}
+#endif
 }
 
 static void
@@ -767,15 +790,18 @@ void cSampleManager::ReacquireDigitalHandle(void)
 bool8
 cSampleManager::Initialise(void)
 {
+	PS4_AUDIO_TRACE("audio: sample initialise\n");
 	if ( _bSampmanInitialised )
 		return TRUE;
 
 	EFXInit();
+	PS4_AUDIO_TRACE("audio: EFX initialized\n");
 
 	for(int i = 0; i < MAX_STREAMS; i++)
 		aStream[i] = new CStream(ALStreamSources[i], ALStreamBuffers[i]);
 
 	CStream::Initialise();
+	PS4_AUDIO_TRACE("audio: stream initialized\n");
 
 	{
 		for ( int32 i = 0; i < TOTAL_AUDIO_SAMPLES; i++ )
@@ -840,6 +866,7 @@ cSampleManager::Initialise(void)
 	}
 
 	add_providers();
+	PS4_AUDIO_TRACE("audio: providers initialized\n");
 
 	{
 		int index = 0;
@@ -851,15 +878,25 @@ cSampleManager::Initialise(void)
 						0,
 						};
 		
+		PS4_AUDIO_TRACE("audio: before open device\n");
 		ALDevice  = alcOpenDevice(providers[index].id);
+		PS4_AUDIO_TRACE("audio: open device returned\n");
 		ASSERT(ALDevice != NULL);
 		
+		PS4_AUDIO_TRACE("audio: before create context\n");
 		ALContext = alcCreateContext(ALDevice, attr);
+		PS4_AUDIO_TRACE("audio: context returned\n");
 		ASSERT(ALContext != NULL);
 		
-		alcMakeContextCurrent(ALContext);
+		ALCboolean current = alcMakeContextCurrent(ALContext);
+		PS4_AUDIO_TRACE(current ? "audio: context current\n" : "audio: make current failed\n");
+		if (!current)
+			return FALSE;
 	
 		const char* ext=(const char*)alGetString(AL_EXTENSIONS);
+		PS4_AUDIO_TRACE(ext ? "audio: extension string received\n" : "audio: extension string null\n");
+		if (!ext)
+			return FALSE;
 		if ( strstr(ext,"AL_SOFT_loop_points")==NULL )
 		{
 			ASSERT(strstr(ext, "AL_SOFT_loop_points") != NULL);
@@ -874,6 +911,7 @@ cSampleManager::Initialise(void)
 		alListenerfv(AL_ORIENTATION, orientation);
 		
 		alDistanceModel(AL_INVERSE_DISTANCE_CLAMPED);
+		PS4_AUDIO_TRACE("audio: listener configured\n");
 		
 		if ( alcIsExtensionPresent(ALDevice, (ALCchar*)ALC_EXT_EFX_NAME) )
 		{ 
@@ -883,6 +921,7 @@ cSampleManager::Initialise(void)
 		}
 
 		alGenSources(MAX_STREAMS*2, ALStreamSources[0]);
+		PS4_AUDIO_TRACE("audio: stream sources generated\n");
 		for ( int32 i = 0; i < MAX_STREAMS; i++ )
 		{
 			alGenBuffers(NUM_STREAMBUFFERS, ALStreamBuffers[i]);
@@ -895,6 +934,7 @@ cSampleManager::Initialise(void)
 		} 
 		
 		CChannel::InitChannels();
+		PS4_AUDIO_TRACE("audio: channels initialized\n");
 
 		for ( int32 i = 0; i < MAXCHANNELS; i++ )
 			aChannel[i].Init(i);
@@ -911,6 +951,7 @@ cSampleManager::Initialise(void)
 				aChannel[i].SetReverbMix(ALEffectSlot, 0.0f);
 		}
 	}
+	PS4_AUDIO_TRACE("audio: openal setup complete\n");
 
 	{	
 		for ( int32 i = 0; i < TOTAL_STREAMED_SOUNDS; i++ )
@@ -954,6 +995,7 @@ cSampleManager::Initialise(void)
 		}
 	}
 #endif
+	PS4_AUDIO_TRACE("audio: streamed track lengths loaded\n");
 
 	{
 		if ( !InitialiseSampleBanks() )
@@ -987,6 +1029,7 @@ cSampleManager::Initialise(void)
 #endif
 
 		LoadSampleBank(SFX_BANK_0);
+		PS4_AUDIO_TRACE("audio: sample bank loaded\n");
 	}
 	
 	{

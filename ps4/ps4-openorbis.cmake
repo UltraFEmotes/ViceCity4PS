@@ -43,7 +43,7 @@ endif()
 execute_process(COMMAND "${PS4_CLANG}" -print-resource-dir OUTPUT_VARIABLE _ps4_resource OUTPUT_STRIP_TRAILING_WHITESPACE)
 # Only OpenOrbis's headers (never the host's). _GNU_SOURCE: musl's POSIX extras libc++ needs. -fPIC / -funwind-tables
 # as OpenOrbis's samples. btver2: the PS4's Jaguar.
-set(_ps4_flags "-D__ORBIS__ -D__PS4__ -D_GNU_SOURCE -march=btver2 -fPIC -funwind-tables -nostdinc \
+set(_ps4_flags "-D__ORBIS__ -D__PS4__ -D_GNU_SOURCE -march=btver2 -fPIC -funwind-tables -fno-omit-frame-pointer -nostdinc \
 -isystem \"${_ps4_resource}/include\" -isystem \"${OO_PS4_TOOLCHAIN}/include\" -isystem \"${PS4_SYSROOT}/include\"")
 # C: musl's headers typedef wchar_t again after clang's stddef.h (C++ has it built in); take clang's first and skip
 # musl's (as the GTA IV port's toolchain does)

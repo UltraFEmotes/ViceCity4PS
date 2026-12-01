@@ -6,11 +6,17 @@
 #include <SDL.h>
 
 #include <orbis/Pad.h>
+#include <orbis/Sysmodule.h>
 #include <orbis/SystemService.h>
+#include <orbis/VideoOut.h>
 #include <orbis/UserService.h>
 #include <orbis/libkernel.h>
 
 #include <dirent.h>
+#include <fcntl.h>
+#include <pthread.h>
+#include <signal.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,13 +26,143 @@
 
 namespace ps4 {
 
+void
+bootTrace(const char *message)
+{
+	int fd = open("/data/GTAVC/reVC-boot-trace.log", O_WRONLY | O_CREAT | O_APPEND, 0666);
+	if(fd >= 0){
+		write(fd, message, strlen(message));
+		close(fd);
+	}
+}
+
+// A crash into the boot trace: the signal, the faulting address, the registers and the return addresses up the frame
+// pointer chain (-fno-omit-frame-pointer, ps4/ps4-openorbis.cmake). The PS4 kernel is FreeBSD's, so siginfo / ucontext
+// have FreeBSD's layout, not that of OpenOrbis's musl headers: read as raw words (FreeBSD amd64: si_addr at byte 24;
+// mcontext 16 bytes into the ucontext, rbp its word 9, rip 20, rsp 23). `startup` is logged at start so addresses can
+// be matched against the ELF (llvm-symbolizer, the address minus the base).
+static void
+dumpStack(const char *what, int signal, siginfo_t *info, void *context)
+{
+	char line[160];
+	const uint64_t *mc = (const uint64_t*)((const char*)context + 16);
+	snprintf(line, sizeof(line), "%s: signal %d at rip %#llx, address %#llx, rsp %#llx, rbp %#llx\n", what, signal,
+	         (unsigned long long)mc[20], (unsigned long long)*(void* const*)((const char*)info + 24),
+	         (unsigned long long)mc[23], (unsigned long long)mc[9]);
+	bootTrace(line);
+	uint64_t rbp = mc[9];
+	for(int i = 0; i < 32 && rbp != 0 && (rbp & 7) == 0; i++){
+		const uint64_t *frame = (const uint64_t*)rbp;
+		snprintf(line, sizeof(line), "%s:   #%d %#llx\n", what, i, (unsigned long long)frame[1]);
+		bootTrace(line);
+		if(frame[0] <= rbp)
+			break;
+		rbp = frame[0];
+	}
+	snprintf(line, sizeof(line), "%s: end\n", what);
+	bootTrace(line);
+}
+
+static void
+crashHandler(int signal, siginfo_t *info, void *context)
+{
+	static volatile int inside;
+	if(inside++)
+		_exit(3);
+	dumpStack("crash", signal, info, context);
+	_exit(3);
+}
+
+// SIGUSR1 from the watchdog: where the main thread is, and on
+static void
+stuckHandler(int signal, siginfo_t *info, void *context)
+{
+	dumpStack("stuck", signal, info, context);
+}
+
+// The watchdog: every 5 s; when the main thread has finished no frame for 15 s (a hang, or loading that long), its
+// stack into the boot trace once. Every 30 s a line that the game is alive and how much flexible memory is free.
+static volatile uint64_t lastFrame;
+static float smoothedFps; // frames a second, smoothed (framesPerSecond)
+static pthread_t mainThread;
+// where the main thread is: the frame's stage (tbStartTimer, core/timebars.h) and, while it waits in one, the GL call
+// (librw's gl3ps4.cpp)
+const char *volatile gStage = "start";
+const char *volatile gGlCall = nullptr;
+
+void
+frameDone(void)
+{
+	const uint64_t now = sceKernelGetProcessTime();
+	if(lastFrame != 0 && now > lastFrame){
+		const float fps = 1e6f / (float)(now - lastFrame);
+		smoothedFps = smoothedFps == 0.0f ? fps : smoothedFps * 0.95f + fps * 0.05f;
+	}
+	lastFrame = now;
+}
+
+static void *
+watchdog(void *)
+{
+	bool dumped = false;
+	for(unsigned tick = 1;; tick++){
+		sceKernelUsleep(5000000);
+		const uint64_t now = sceKernelGetProcessTime();
+		const uint64_t idle = lastFrame ? (now - lastFrame) / 1000000 : 0;
+		char line[256];
+		if(tick % 6 == 0 || idle >= 15){
+			size_t flexible = 0;
+			((int32_t (*)(size_t*))&sceKernelAvailableFlexibleMemorySize)(&flexible); // (the header has it wrong)
+			snprintf(line, sizeof(line), "watchdog: %u s up, last frame %llu s ago, flexible free %zu MiB, stage %s, in %s\n",
+			         tick * 5, (unsigned long long)idle, flexible >> 20, gStage, gGlCall ? gGlCall : "-");
+			bootTrace(line);
+		}
+		if(idle >= 15 && !dumped){
+			dumped = true;
+			const int sent = pthread_kill(mainThread, SIGUSR1);
+			snprintf(line, sizeof(line), "watchdog: SIGUSR1 to the main thread: %d\n", sent);
+			bootTrace(line);
+		}else if(idle < 15)
+			dumped = false;
+	}
+	return nullptr;
+}
+
+static void
+installCrashHandler(void)
+{
+	struct sigaction action;
+	memset(&action, 0, sizeof(action));
+	action.__sa_handler.__sa_sigaction = crashHandler; // (OpenOrbis's sa_sigaction macro names a member that isn't there)
+	action.sa_flags = SA_SIGINFO;
+	for(int signal : { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT })
+		sigaction(signal, &action, nullptr);
+	action.__sa_handler.__sa_sigaction = stuckHandler;
+	sigaction(SIGUSR1, &action, nullptr);
+	mainThread = pthread_self();
+	pthread_t thread;
+	pthread_create(&thread, nullptr, watchdog, nullptr);
+	char line[96];
+	snprintf(line, sizeof(line), "startup: base check - ps4::startup at %p\n", (void*)&startup);
+	bootTrace(line);
+}
+
 static int32_t userId = -1;
 static int32_t pad = -1;
+int logFd = -1;
 
 int8_t gLayout = 0;
 int8_t gLightBar = 0;
 int8_t gVibration = 1;
 int8_t gFrameRate = 0;
+int8_t gFpsCounter = 0;
+
+// frames a second, smoothed by frameDone (the FPS counter, core/main.cpp)
+float
+framesPerSecond(void)
+{
+	return smoothedFps;
+}
 
 const uint16_t *
 text(const char *key)
@@ -45,6 +181,7 @@ text(const char *key)
 		{ "FEP_F30", "30 FPS" },
 		{ "FEP_F60", "60 FPS" },
 		{ "FEP_FUN", "Unlocked" },
+		{ "FEP_FPC", "FPS counter" },
 	};
 	static uint16_t wide[sizeof(table) / sizeof(table[0])][32];
 	for(size_t i = 0; i < sizeof(table) / sizeof(table[0]); i++){
@@ -136,7 +273,7 @@ installGameFiles(const char *from, const char *to)
 	DIR *dir = opendir(from);
 	if(dir == nullptr)
 		return;
-	mkdir(to, 0755);
+	mkdir(to, 0777);
 	while(struct dirent *e = readdir(dir)){
 		if(e->d_name[0] == '.')
 			continue;
@@ -169,14 +306,33 @@ installGameFiles(const char *from, const char *to)
 void
 startup(void)
 {
-	mkdir(kGameFolder, 0755);
+	// writable for everyone: the folder is filled over FTP too, and GoldHEN's FTP server couldn't write into a 0755
+	// folder this app had made (550 on every upload, 2026-12-01)
+	mkdir(kGameFolder, 0777);
+	chmod(kGameFolder, 0777);
+	// the last run's trace kept as reVC-boot-trace-previous.log (a crash report survives one more start)
+	rename("/data/GTAVC/reVC-boot-trace.log", "/data/GTAVC/reVC-boot-trace-previous.log");
+	bootTrace("startup: build 2026-12-01 direct-swap\n");
+	installCrashHandler();
+	// the system modules loaded up front, as Spyro's PS4 port does (its Piglet picture shows on firmware 13.04; the
+	// PS4 doesn't load them for the eboot)
+	static const struct { OrbisSysModuleInternal id; const char *name; } modules[] = {
+		{ ORBIS_SYSMODULE_INTERNAL_USER_SERVICE, "UserService" }, { ORBIS_SYSMODULE_INTERNAL_VIDEO_OUT, "VideoOut" },
+		{ ORBIS_SYSMODULE_INTERNAL_PAD, "Pad" }, { ORBIS_SYSMODULE_INTERNAL_AUDIOOUT, "AudioOut" },
+		{ ORBIS_SYSMODULE_INTERNAL_SYSTEM_SERVICE, "SystemService" },
+	};
+	for(const auto &m : modules){
+		char line[96];
+		snprintf(line, sizeof(line), "startup: module %s %x\n", m.name, (unsigned)sceSysmoduleLoadModuleInternal(m.id));
+		bootTrace(line);
+	}
+	// the game's printf / stdout / stderr into reVC.log (the __wrap_ functions below): neither freopen nor dup2 got
+	// anything into the file on the console (2026-12-01)
 	char log[256];
 	snprintf(log, sizeof(log), "%s/reVC.log", kGameFolder);
-	freopen(log, "w", stdout);
-	freopen(log, "a", stderr);
-	setvbuf(stdout, nullptr, _IOLBF, 0);
-	setvbuf(stderr, nullptr, _IONBF, 0);
+	logFd = open(log, O_WRONLY | O_CREAT | O_TRUNC, 0666);
 	printf("[ps4] reVC - game folder %s\n", kGameFolder);
+	bootTrace("startup: log initialized\n");
 
 	// the PC game's files: copied over by hand, or installed here from the two disc images (once; the boot splash stays
 	// up meanwhile, notifications tell how far it is)
@@ -194,8 +350,9 @@ startup(void)
 		}
 		notify("GTA Vice City installed. The two .iso files in /data/GTAVC can be deleted now (1.3 GB).");
 	}
-	sceSystemServiceHideSplashScreen();
+	bootTrace("startup: game files found\n");
 	installGameFiles("/app0/gamefiles", kGameFolder);
+	bootTrace("startup: bundled files installed\n");
 	chdir(kGameFolder); // ps4/compat/ps4_paths.c: the current directory relative paths start from
 
 	OrbisUserServiceInitializeParams param;
@@ -208,9 +365,16 @@ startup(void)
 		pad = scePadOpen(userId, 0, 0, nullptr);
 	printf("[ps4] pad handle %d\n", pad);
 
+	// Diagnostic switch: isolate OpenAL's output backend without changing the normal audio configuration.
+	if(gameFile("reVC-null-audio")){
+		setenv("ALSOFT_DRIVERS", "null", 1);
+		bootTrace("startup: diagnostic null audio enabled\n");
+	}
+
 	// no SDL video (librw draws through Piglet); audio for OpenAL Soft's SDL2 backend, events for the main loop
 	if(SDL_Init(SDL_INIT_TIMER | SDL_INIT_EVENTS | SDL_INIT_AUDIO) != 0)
 		printf("[ps4] SDL_Init: %s\n", SDL_GetError());
+	bootTrace("startup: complete\n");
 }
 
 static float
@@ -259,6 +423,109 @@ rumble(float large, float small)
 	}
 }
 
+}
+
+// printf and writes to stdout / stderr straight into reVC.log (-Wl,--wrap, src/CMakeLists.txt); before startup opens it,
+// and for other streams, the C library's own
+extern "C" {
+int __real_vfprintf(FILE *stream, const char *format, va_list args);
+int __real_fputs(const char *text, FILE *stream);
+
+static bool
+toLog(FILE *stream)
+{
+	return ps4::logFd >= 0 && (stream == stdout || stream == stderr);
+}
+
+static int
+logText(const char *text, size_t n)
+{
+	return (int)write(ps4::logFd, text, n);
+}
+
+int
+__wrap_vfprintf(FILE *stream, const char *format, va_list args)
+{
+	if(!toLog(stream))
+		return __real_vfprintf(stream, format, args);
+	char buf[2048];
+	int n = vsnprintf(buf, sizeof(buf), format, args);
+	return n < 0 ? n : logText(buf, (size_t)n < sizeof(buf) ? (size_t)n : sizeof(buf) - 1);
+}
+
+int
+__wrap_fprintf(FILE *stream, const char *format, ...)
+{
+	va_list args;
+	va_start(args, format);
+	int n = __wrap_vfprintf(stream, format, args);
+	va_end(args);
+	return n;
+}
+
+int
+__wrap_vprintf(const char *format, va_list args)
+{
+	return __wrap_vfprintf(stdout, format, args);
+}
+
+int
+__wrap_printf(const char *format, ...)
+{
+	va_list args;
+	va_start(args, format);
+	int n = __wrap_vfprintf(stdout, format, args);
+	va_end(args);
+	return n;
+}
+
+int
+__wrap_fputs(const char *text, FILE *stream)
+{
+	return toLog(stream) ? logText(text, strlen(text)) : __real_fputs(text, stream);
+}
+
+int
+__wrap_puts(const char *text)
+{
+	if(ps4::logFd < 0)
+		return 0;
+	logText(text, strlen(text));
+	return logText("\n", 1);
+}
+}
+
+// Who opens the TV output and flips to it (-Wl,--wrap, src/CMakeLists.txt): on firmware 13.50 Piglet's picture never
+// shows (2026-12-01) while Spyro's PS4 port, without SDL, shows its own on 13.04 - OpenOrbis's SDL2 has a VideoOut
+// driver of its own. The caller's address goes to the boot trace (match it against the ELF).
+extern "C" {
+int32_t __real_sceVideoOutOpen(OrbisUserServiceUserId user, int32_t bus, int32_t index, const void *param);
+int32_t __real_sceVideoOutSubmitFlip(int32_t handle, int32_t buffer, uint32_t mode, int64_t arg);
+
+int32_t
+__wrap_sceVideoOutOpen(OrbisUserServiceUserId user, int32_t bus, int32_t index, const void *param)
+{
+	const int32_t result = __real_sceVideoOutOpen(user, bus, index, param);
+	char line[128];
+	snprintf(line, sizeof(line), "videoout: open user %d bus %d index %d -> %x, from %p\n", (int)user, (int)bus,
+	         (int)index, (unsigned)result, __builtin_return_address(0));
+	ps4::bootTrace(line);
+	return result;
+}
+
+int32_t
+__wrap_sceVideoOutSubmitFlip(int32_t handle, int32_t buffer, uint32_t mode, int64_t arg)
+{
+	static unsigned calls;
+	const int32_t result = __real_sceVideoOutSubmitFlip(handle, buffer, mode, arg);
+	if(++calls <= 3 || result < 0){
+		char line[128];
+		snprintf(line, sizeof(line), "videoout: flip handle %x buffer %d -> %x, from %p\n", (unsigned)handle,
+		         (int)buffer, (unsigned)result, __builtin_return_address(0));
+		ps4::bootTrace(line);
+	}
+	return result;
+}
 }
 
 #endif

@@ -12,6 +12,9 @@
 #endif
 
 #include "Pad.h"
+#ifdef __PS4__
+#include "ps4.h"
+#endif
 #include "ControllerConfig.h"
 #include "Timer.h"
 #include "Frontend.h"
@@ -1740,6 +1743,9 @@ void CPad::UpdatePads(void)
 	}
 	if (IsAffectedByController && (GetPad(0)->PCTempKeyState.CheckForInput() || GetPad(0)->PCTempMouseState.CheckForInput()))
 		IsAffectedByController = false;
+#ifdef __PS4__
+	IsAffectedByController = true; // only the DualShock 4: help text shows its buttons (PS3BTNS.TXD's), never keys
+#endif
 #endif
 
 	if ( CReplay::IsPlayingBackFromFile() && !FrontEndMenuManager.m_bMenuActive )
@@ -2199,6 +2205,10 @@ int16 CPad::GetSteeringLeftRight(void)
 		{
 			int16 axis = NewState.LeftStickX;
 			int16 dpad = (NewState.DPadRight - NewState.DPadLeft) / 2;
+#ifdef __PS4__
+			if(ps4::gLayout == 0) // GTA V's layout: the D-pad doesn't walk or steer (it has the phone, the radio...)
+				dpad = 0;
+#endif
 
 			if ( Abs(axis) > Abs(dpad) )
 				value = axis;
@@ -2240,6 +2250,10 @@ int16 CPad::GetSteeringUpDown(void)
 		{
 			int16 axis = NewState.LeftStickY;
 			int16 dpad = (NewState.DPadDown - NewState.DPadUp) / 2;
+#ifdef __PS4__
+			if(ps4::gLayout == 0) // GTA V's layout: the D-pad doesn't walk or steer (it has the phone, the radio...)
+				dpad = 0;
+#endif
 
 			if ( Abs(axis) > Abs(dpad) )
 				return axis;
@@ -2327,6 +2341,10 @@ int16 CPad::GetPedWalkLeftRight(void)
 		{
 			int16 axis = NewState.LeftStickX;
 			int16 dpad = (NewState.DPadRight - NewState.DPadLeft) / 2;
+#ifdef __PS4__
+			if(ps4::gLayout == 0) // GTA V's layout: the D-pad doesn't walk or steer (it has the phone, the radio...)
+				dpad = 0;
+#endif
 
 			if ( Abs(axis) > Abs(dpad) )
 				return axis;
@@ -2360,6 +2378,10 @@ int16 CPad::GetPedWalkUpDown(void)
 		{
 			int16 axis = NewState.LeftStickY;
 			int16 dpad = (NewState.DPadDown - NewState.DPadUp) / 2;
+#ifdef __PS4__
+			if(ps4::gLayout == 0) // GTA V's layout: the D-pad doesn't walk or steer (it has the phone, the radio...)
+				dpad = 0;
+#endif
 
 			if ( Abs(axis) > Abs(dpad) )
 				return axis;

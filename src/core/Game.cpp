@@ -319,19 +319,30 @@ void CGame::ShutdownRenderWare(void)
 #endif
 }
 
+#ifdef __PS4__
+namespace ps4 { void bootTrace(const char *); }
+#define PS4_INIT_TRACE(message) ps4::bootTrace(message)
+#else
+#define PS4_INIT_TRACE(message) ((void)0)
+#endif
 bool CGame::InitialiseOnceAfterRW(void)
 {
+	PS4_INIT_TRACE("game init: before text\n");
 	TheText.Load();
+	PS4_INIT_TRACE("game init: text loaded\n");
 	CTimer::Initialise();
 	CTempColModels::Initialise();
 	mod_HandlingManager.Initialise();
+	PS4_INIT_TRACE("game init: before surface table\n");
 	CSurfaceTable::Initialise("DATA\\SURFACE.DAT");
 	CPedStats::Initialise();
 	CTimeCycle::Initialise();
+	PS4_INIT_TRACE("game init: before audio\n");
 #ifdef GTA_PS2
 	LoadingScreen("Loading the Game", "Initialising audio", GetRandomSplashScreen());
 #endif
 	DMAudio.Initialise();
+	PS4_INIT_TRACE("game init: audio initialized\n");
 
 #ifndef GTA_PS2
 #ifdef EXTERNAL_3D_SOUND
@@ -355,6 +366,7 @@ bool CGame::InitialiseOnceAfterRW(void)
 #endif
 	return true;
 }
+#undef PS4_INIT_TRACE
 
 void
 CGame::FinalShutdown(void)
