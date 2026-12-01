@@ -326,11 +326,15 @@ gameInstalled(const char *folder)
 }
 
 std::string
-installFromDiscs(const char *folder, InstallProgress progress)
+installFromDiscs(const char *folder, const std::vector<std::string> &imageFolders, InstallProgress progress)
 {
 	// which image is which
 	std::unique_ptr<Iso> disc1, disc2;
-	for(const std::string &path : isoFiles(folder)){
+	std::vector<std::string> images;
+	for(const std::string &dir : imageFolders)
+		for(const std::string &path : isoFiles(dir.c_str()))
+			images.push_back(path);
+	for(const std::string &path : images){
 		std::unique_ptr<Iso> iso(new Iso);
 		if(!iso->open(path))
 			continue;
@@ -340,7 +344,7 @@ installFromDiscs(const char *folder, InstallProgress progress)
 			disc2 = std::move(iso);
 	}
 	if(!disc1 || !disc2)
-		return std::string("Put both GTA Vice City PC disc images (.iso) in ") + folder + " - " +
+		return std::string("Put both GTA Vice City PC disc images (.iso) in /data/GTAVC, /data/pkg or on a USB drive - ") +
 		       (!disc1 && !disc2 ? "neither disc was found." : !disc1 ? "disc 1 is missing." : "disc 2 is missing.");
 
 	// disc 1: the "App Executables" file group of its cabinets is the game folder

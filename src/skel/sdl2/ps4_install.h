@@ -5,16 +5,17 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace ps4 {
 
 // The game's files are there (data/gta_vc.dat, models/gta3.img and the radio).
 bool gameInstalled(const char *folder);
 
-// The first two .iso files in `folder` that are the PC discs (disc 1: data1.hdr at the root; disc 2: Audio/), installed
-// into `folder`. `progress` (may be null) is told what is being done and how far, 0..1. "" on success, else what went
-// wrong, for the player.
+// The PC discs among the .iso files in `imageFolders` (in that order; disc 1: data1.hdr at the root, disc 2: Audio/),
+// installed into `folder`. `progress` (may be null) is told what is being done and how far, 0..1. "" on success, else
+// what went wrong, for the player.
 using InstallProgress = void (*)(const char *what, float fraction);
-std::string installFromDiscs(const char *folder, InstallProgress progress);
+std::string installFromDiscs(const char *folder, const std::vector<std::string> &imageFolders, InstallProgress progress);
 
 }

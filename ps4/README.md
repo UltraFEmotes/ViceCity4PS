@@ -10,7 +10,7 @@ own copy of the PC game: its files are copied to the console, nothing of the gam
 | What | Where | Notes |
 |---|---|---|
 | `IV0000-REVC00001_00-REVCPS4000000000.pkg` | install it (GoldHEN's package installer) | `ps4/build/pkg/` after building |
-| **Either** the two PC disc images (`.iso`, any names) | `/data/GTAVC/` | installed by the game itself at its first start (below) |
+| **Either** the two PC disc images (`.iso`, any names) | `/data/GTAVC/`, `/data/pkg/`, `/data/`, or a USB drive (top level or `GTAVC/`) | installed by the game itself at its first start (below) |
 | **or** the PC game's installed files: `data/`, `models/`, `Audio/`, `anim/`, `movies/`, `TEXT/`, `txd/`... | `/data/GTAVC/` | from your Steam / Rockstar Launcher / disc install. Without `data/gta_vc.dat` and `models/gta3.img` (and no disc images) the game shows a notification and closes |
 | `libScePigletv2VSH.sprx`, `libSceShaccVSH.sprx` | `/data/self/system/common/lib/` | Sony's OpenGL ES library and its shader compiler (retail firmware lacks the compiler). Not distributed here: the same pair other GLES homebrew uses (the Super Mario 64 port, RetroArch). Ship of Harkinian's PS4 install guide lists sizes and hashes |
 

@@ -21,7 +21,7 @@ int main(int argc, char **argv)
 		fprintf(stderr, "usage: install_test FOLDER\n");
 		return 2;
 	}
-	std::string error = ps4::installFromDiscs(argv[1], progress);
+	std::string error = ps4::installFromDiscs(argv[1], {argv[1]}, progress);
 	if(!error.empty()){
 		fprintf(stderr, "failed: %s\n", error.c_str());
 		return 1;

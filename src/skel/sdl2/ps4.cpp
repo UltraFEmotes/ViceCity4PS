@@ -182,7 +182,11 @@ startup(void)
 	// up meanwhile, notifications tell how far it is)
 	if(!gameFile("data/gta_vc.dat") || !gameFile("models/gta3.img")){
 		notify("Installing GTA Vice City from the disc images (only this once, a few minutes)...");
-		std::string error = installFromDiscs(kGameFolder, installProgress);
+		// where the images may be: the game folder, the folder packages go to (it takes FTP uploads where /user/data/...
+		// paths were refused on a console, 2026-12-01), /data itself, a USB drive's top level or its GTAVC folder
+		const std::vector<std::string> imageFolders = { kGameFolder, "/data/pkg", "/data", "/mnt/usb0/GTAVC", "/mnt/usb0",
+		                                                "/mnt/usb1/GTAVC", "/mnt/usb1" };
+		std::string error = installFromDiscs(kGameFolder, imageFolders, installProgress);
 		if(!error.empty()){
 			notify((error + " Or copy your PC GTA Vice City folder's contents into /data/GTAVC.").c_str());
 			sleep(8);
