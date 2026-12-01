@@ -420,6 +420,42 @@ void CControllerConfigManager::InitDefaultControlConfigJoyPad(uint32 buttons)
 		case n:
 #endif
 
+#ifdef __PS4__
+	// The PS4 (ps4/README.md): GTA V's layout on the DualShock 4 (the numbers are MapIdToButtonId's: 1 Circle, 2 Cross,
+	// 3 Square, 4 Triangle, 5 L2, 6 R2, 7 L1, 8 R1, 9 touchpad, 10 L3, 11 R3, 13-16 D-pad up / right / down / left).
+	// On foot R2 fires and L2 aims, L1 / R1 change weapons; driving R2 accelerates, L2 brakes / reverses, R1 is the
+	// handbrake, L1 / Square look left / right (with Circle: the drive-by), D-pad right changes the radio station.
+	if (btn >= 16) {
+		SetControllerKeyAssociatedWithAction(PED_FIREWEAPON,                     6, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(VEHICLE_ACCELERATE,                 6, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(PED_LOCK_TARGET,                    5, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(VEHICLE_BRAKE,                      5, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(PED_CYCLE_WEAPON_RIGHT,             8, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(VEHICLE_HANDBRAKE,                  8, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(PED_CYCLE_WEAPON_LEFT,              7, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(VEHICLE_LOOKLEFT,                   7, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(PED_SPRINT,                         2, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(PED_SNIPER_ZOOM_OUT,                2, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(PED_JUMPING,                        3, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(PED_SNIPER_ZOOM_IN,                 3, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(VEHICLE_LOOKRIGHT,                  3, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(VEHICLE_FIREWEAPON,                 1, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(VEHICLE_ENTER_EXIT,                 4, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(CAMERA_CHANGE_VIEW_ALL_SITUATIONS,  9, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(PED_DUCK,                          10, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(VEHICLE_HORN,                      10, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(PED_LOOKBEHIND,                    11, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(TOGGLE_SUBMISSIONS,                11, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(GO_FORWARD,                        13, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(PED_ANSWER_PHONE,                  13, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(GO_RIGHT,                          14, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(VEHICLE_CHANGE_RADIO_STATION,      14, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(GO_BACK,                           15, JOYSTICK);
+		SetControllerKeyAssociatedWithAction(GO_LEFT,                           16, JOYSTICK);
+		return;
+	}
+#endif
+
 	// Now we use SDL Game Controller DB
 #if defined RW_D3D9 || defined RWLIBS
 	if (   AllValidWinJoys.m_aJoys[JOYSTICK1].m_nVendorID == 0x3427

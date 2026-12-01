@@ -84,6 +84,19 @@ else()
     target_compile_definitions(${EXECUTABLE} PRIVATE USE_OUR_VERSIONING)
 endif()
 
+if(PS4)
+    # The PS4 (ps4/README.md): relative paths resolved by ps4/compat/ps4_paths.c for every caller (--wrap), SDL2 for audio
+    # (OpenAL Soft's SDL2 backend) and events, the DualShock 4 through scePad (skel/sdl2/sdl2.cpp), Piglet through librw.
+    target_sources(${EXECUTABLE} PRIVATE "${PROJECT_SOURCE_DIR}/ps4/compat/ps4_paths.c" "${PROJECT_SOURCE_DIR}/ps4/compat/ps4_compat.c")
+    foreach(fn fopen freopen open stat lstat access opendir mkdir remove rename unlink rmdir chdir getcwd)
+        target_link_options(${EXECUTABLE} PRIVATE "-Wl,--wrap=${fn}")
+    endforeach()
+    find_package(SDL2 CONFIG REQUIRED)
+    target_link_libraries(${EXECUTABLE} PRIVATE SDL2::SDL2)
+    target_compile_definitions(${EXECUTABLE} PRIVATE LIBRW_SDL2 AUDIO_OAL AL_LIBTYPE_STATIC POSIX _POSIX)
+    set_target_properties(${EXECUTABLE} PROPERTIES SUFFIX ".elf")
+endif()
+
 if(${PROJECT}_AUDIO STREQUAL "OAL")
     if(NOT TARGET OpenAL::OpenAL)
         if(APPLE)

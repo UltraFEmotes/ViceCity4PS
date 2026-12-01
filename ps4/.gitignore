@@ -1,0 +1,4 @@
+build/
+deps/
+art/
+build-log.txt

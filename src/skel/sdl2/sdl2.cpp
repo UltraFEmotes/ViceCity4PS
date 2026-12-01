@@ -31,6 +31,9 @@ long _dwOperatingSystemVersion;
 #include "AnimViewer.h"
 #include "Font.h"
 #include "MemoryMgr.h"
+#ifdef __PS4__
+#include "ps4.h"
+#endif
 
 #if defined ANDROID
 #include "JavaWrapper.h"
@@ -86,6 +89,9 @@ void _psCreateFolder(const char *path)
 	snprintf(dbPath, sizeof(dbPath), "%s%s", pathroot, path);
 	mkdir(dbPath, 0755);
 	debug("Creating Folder Path: %s", dbPath);
+#elif defined(__PS4__)
+	mkdir(path, 0755);
+	debug("Creating Folder Path: %s", path);
 #else
     debug("Creating Folder Path: %s", path);
     struct stat info;
@@ -108,6 +114,11 @@ const char *_psGetUserFilesFolder()
 {
 #ifdef __APPLE__
 	return GetMacOSUserFilesFolder();
+#elif defined(__PS4__)
+    static char szUserFiles[256];
+    snprintf(szUserFiles, sizeof(szUserFiles), "%s/userfiles", ps4::kGameFolder);
+    _psCreateFolder(szUserFiles);
+    return szUserFiles;
 #else
     static char szUserFiles[256];
     strcpy(szUserFiles, "userfiles");
@@ -333,7 +344,9 @@ psInitialize(void)
     FrontEndMenuManager.LoadSettings();
 #endif
 
-#ifndef __APPLE__
+#if defined(__PS4__)
+    _dwMemAvailPhys = 512u << 20;
+#elif !defined(__APPLE__)
     struct sysinfo systemInfo;
     sysinfo(&systemInfo);
     _dwMemAvailPhys = systemInfo.freeram;
@@ -694,6 +707,11 @@ void _InputInitialiseJoys()
 {
     PSGLOBAL(joy1id) = -1;
     PSGLOBAL(joy2id) = -1;
+#ifdef __PS4__
+    PSGLOBAL(joy1id) = 0;
+    ControlsManager.InitDefaultControlConfigJoyPad(16);
+    return;
+#endif
 
     // Load our gamepad mappings
     const char* EnvControlConfig = getenv("SDL_GAMECONTROLLERCONFIG_FILE");
@@ -759,6 +777,9 @@ TODO SDL2
 
 long _InputInitialiseMouse(bool exclusive)
 {
+#ifdef __PS4__
+    return 0; // no mouse
+#endif
     // TODO SDL2 what to do about exclusive?
     SDL_ShowCursor(SDL_DISABLE);
     return 0;
@@ -810,8 +831,10 @@ void psPostRWinit(void)
     _InputInitialiseJoys();
     _InputInitialiseMouse(false);
 
+#ifndef __PS4__
     if(!(vm.flags & rwVIDEOMODEEXCLUSIVE))
         SDL_SetWindowSize(PSGLOBAL(window), RsGlobal.maximumWidth, RsGlobal.maximumHeight);
+#endif
 
     // Make sure all keys are released
     CPad::GetPad(0)->Clear(true);
@@ -1300,6 +1323,10 @@ windowIconifyCB(int iconified) {
 }
 
 void inputEventHandler() {
+#ifdef __PS4__
+    SDL_PumpEvents(); // no keyboard, mouse or window; the pad is read in CapturePad
+    return;
+#endif
     SDL_Event event;
 
     while (SDL_PollEvent(&event)) {
@@ -1377,14 +1404,19 @@ main(int argc, char *argv[])
     RwV2d pos;
     RwInt32 i;
 
+#ifdef __PS4__
+    ps4::startup();
+#endif
 #ifdef USE_CUSTOM_ALLOCATOR
     InitMemoryMgr();
 #endif
 
+#ifndef __PS4__ // the system closes the app itself
     struct sigaction act;
     act.sa_sigaction = terminateHandler;
     act.sa_flags = SA_SIGINFO;
     sigaction(SIGTERM, &act, NULL);
+#endif
 #ifdef FLUSHABLE_STREAMING
     struct sigaction sa;
     sigemptyset(&sa.sa_mask);
@@ -1887,6 +1919,9 @@ main(int argc, char *argv[])
      */
     RsEventHandler(rsTERMINATE, nil);
 
+#ifdef __PS4__
+    ps4::exitToHome(0);
+#endif
     return 0;
 }
 
@@ -1897,6 +1932,59 @@ main(int argc, char *argv[])
 RwV2d leftStickPos;
 RwV2d rightStickPos;
 
+#ifdef __PS4__
+void CapturePad(RwInt32 padID)
+{
+    if (padID != 0)
+        return;
+    bool buttons[15];
+    float axes[6];
+    if (!ps4::readPad(buttons, axes))
+        return;
+
+    if (ControlsManager.m_bFirstCapture == false)
+        memcpy(&ControlsManager.m_OldState, &ControlsManager.m_NewState, sizeof(ControlsManager.m_NewState));
+
+    for (int i = 0; i < 15; ++i) {
+        ControlsManager.m_NewState.buttons[i] = buttons[i];
+        ControlsManager.m_NewState.mappedButtons[i] = buttons[i];
+    }
+    ControlsManager.m_NewState.mappedButtons[15] = axes[4] > 0.1f; // L2
+    ControlsManager.m_NewState.mappedButtons[16] = axes[5] > 0.1f; // R2
+    ControlsManager.m_NewState.numButtons = 16;
+    ControlsManager.m_NewState.id = 0;
+    ControlsManager.m_NewState.isGamepad = true;
+
+    if (ControlsManager.m_bFirstCapture == true) {
+        memcpy(&ControlsManager.m_OldState, &ControlsManager.m_NewState, sizeof(ControlsManager.m_NewState));
+        ControlsManager.m_bFirstCapture = false;
+    }
+
+    RsPadButtonStatus bs;
+    bs.padID = padID;
+    RsPadEventHandler(rsPADBUTTONUP, (void *)&bs);
+    if (CPad::m_bMapPadOneToPadTwo)
+        bs.padID = 1;
+    RsPadEventHandler(rsPADBUTTONUP,   (void *)&bs);
+    RsPadEventHandler(rsPADBUTTONDOWN, (void *)&bs);
+
+    leftStickPos.x = axes[0];
+    leftStickPos.y = axes[1];
+    rightStickPos.x = axes[2];
+    rightStickPos.y = axes[3];
+    CPad *pad = CPad::GetPad(bs.padID);
+    if (Abs(leftStickPos.x)  > ControlsManager.m_lStickDeadzone)
+        pad->PCTempJoyState.LeftStickX  = (int32)(leftStickPos.x  * 128.0f * ControlsManager.m_lStickSensX);
+    if (Abs(leftStickPos.y)  > ControlsManager.m_lStickDeadzone)
+        pad->PCTempJoyState.LeftStickY  = (int32)(leftStickPos.y  * 128.0f * ControlsManager.m_lStickSensY);
+    if (Abs(rightStickPos.x) > ControlsManager.m_rStickDeadzone)
+        pad->PCTempJoyState.RightStickX = (int32)(rightStickPos.x * 128.0f * ControlsManager.m_rStickSensX);
+    if (Abs(rightStickPos.y) > ControlsManager.m_rStickDeadzone)
+        pad->PCTempJoyState.RightStickY = (int32)(rightStickPos.y * 128.0f * ControlsManager.m_rStickSensY);
+
+    _psHandleVibration();
+}
+#else
 void CapturePad(RwInt32 padID)
 {
     static SDL_GameController* gamepad = nullptr;
@@ -1997,6 +2085,7 @@ void CapturePad(RwInt32 padID)
 
     _psHandleVibration();
 }
+#endif // __PS4__
 
 void joysChangeCB(int jid, int event)
 {
