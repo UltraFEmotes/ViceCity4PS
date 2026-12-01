@@ -1,4 +1,8 @@
 #include "common.h"
+#ifdef __PS4__
+#include "vc4ps_aim.h"
+#include "WeaponInfo.h"
+#endif
 
 #include "main.h"
 #include "RpAnimBlend.h"
@@ -2660,6 +2664,12 @@ CPed::InflictDamage(CEntity *damagedBy, eWeaponType method, float damage, ePedPi
 
 	if (damagedBy == FindPlayerPed() && damagedBy != this && damage > 3.0f)
 		++CWorld::Players[CWorld::PlayerInFocus].m_nHavocLevel;
+#ifdef __PS4__
+	// the player's gun hit someone: the hit marker (extras/vc4ps_aim.cpp)
+	if (damagedBy == FindPlayerPed() && damagedBy != this && !DyingOrDead() &&
+	    CWeaponInfo::GetWeaponInfo(method)->m_eWeaponFire != WEAPON_FIRE_MELEE)
+		vc4ps::PlayerHit(m_fHealth - damage <= 0.0f);
+#endif
 
 	if (player == this) {
 		if (!player->m_bCanBeDamaged)

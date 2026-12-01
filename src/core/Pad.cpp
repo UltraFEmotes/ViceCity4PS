@@ -3364,6 +3364,12 @@ int16 CPad::SniperModeLookLeftRight(void)
 {
 	int16 axis = NewState.LeftStickX;
 	int16 dpad = (NewState.DPadRight - NewState.DPadLeft) / 2;
+#ifdef __PS4__
+	if (ps4::gLayout == 0) { // GTA V's layout: the right stick aims a scope, the D-pad doesn't
+		axis = NewState.RightStickX;
+		dpad = 0;
+	}
+#endif
 
 	if ( Abs(axis) > Abs(dpad) ) {
 		if ( Abs(axis) > 35.0f ) {
@@ -3379,6 +3385,10 @@ int16 CPad::SniperModeLookUpDown(void)
 {
 	int16 axis = NewState.LeftStickY;
 	int16 dpad;
+#ifdef __PS4__
+	if (ps4::gLayout == 0)
+		axis = NewState.RightStickY; // (GTA V's layout, as SniperModeLookLeftRight)
+#endif
 
 #ifdef FIX_BUGS
 	axis = -axis;
@@ -3390,6 +3400,10 @@ int16 CPad::SniperModeLookUpDown(void)
 		dpad = (NewState.DPadUp - NewState.DPadDown) / 2;
 	}
 
+#ifdef __PS4__
+	if (ps4::gLayout == 0)
+		dpad = 0;
+#endif
 	if ( Abs(axis) > Abs(dpad) ) {
 	    if ( Abs(axis) > 35.0f ) {
 	      return (axis > 0.f ? axis - 35.f : axis + 35.f) * (128.f / (128 - 35));

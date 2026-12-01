@@ -12,6 +12,8 @@
 #include "Timer.h"
 #include "WeaponInfo.h"
 #include "World.h"
+#include "Sprite2d.h"
+#include "Draw.h"
 
 namespace vc4ps {
 
@@ -20,8 +22,9 @@ static const float kHoldCone = DEGTORAD(45.0f);   // the lock kept while the tar
 static const float kFrictionCone = DEGTORAD(5.0f); // the crosshair this close to a target: the stick slowed
 static const float kFriction = 0.45f;              // ... to this much
 static const float kRange = 60.0f;                 // targets within (metres)
-static const float kSnapRate = 0.55f;              // the first swing: the angle left after one 50 Hz step
-static const float kTrackRate = 0.75f;             // tracking a locked target afterwards
+static const float kSnapRate = 0.2f;               // the first swing: the angle left after one 50 Hz step
+static const float kSnapMs = 150.0f;               // ... for this long
+static const float kTrackRate = 0.55f;             // tracking a locked target afterwards
 static const int kBreakStick = 80;                 // a right stick pushed this far (of 128) breaks the lock
 
 static float
@@ -54,6 +57,67 @@ anglesOf(const CVector &dir, float &alpha, float &beta)
 {
 	alpha = Asin(Clamp(dir.z, -1.0f, 1.0f));
 	beta = Atan2(-dir.y, -dir.x);
+}
+
+static float blend;          // AimBlend
+static bool onTarget;        // the crosshair over a target (CrosshairColour)
+static uint32 hitTime;       // the last hit (DrawHitMarker)
+static bool hitKilled;
+static float kickAlpha, kickBeta; // the shot's kick still to come, applied over a few frames
+
+float AimBlend(void) { return blend; }
+
+CRGBA
+CrosshairColour(void)
+{
+	return onTarget ? CRGBA(255, 60, 60, 255) : CRGBA(255, 255, 255, 255);
+}
+
+void
+PlayerHit(bool kill)
+{
+	hitTime = CTimer::GetTimeInMilliseconds();
+	hitKilled = kill;
+}
+
+// four short strokes around the crosshair for 150 ms (250 ms, red and wider, for a kill)
+void
+DrawHitMarker(float x, float y)
+{
+	const uint32 age = CTimer::GetTimeInMilliseconds() - hitTime;
+	const uint32 life = hitKilled ? 250 : 150;
+	if(hitTime == 0 || age > life)
+		return;
+	const float fade = 1.0f - (float)age / life;
+	const CRGBA colour = hitKilled ? CRGBA(255, 40, 40, 255 * fade) : CRGBA(255, 255, 255, 255 * fade);
+	const float gap = SCREEN_SCALE_X(hitKilled ? 9.0f : 7.0f), len = SCREEN_SCALE_X(hitKilled ? 7.0f : 5.0f);
+	const float w = SCREEN_SCALE_X(2.0f);
+	// a stroke a little away from the centre on each diagonal, drawn as a short row of squares
+	for(int dx = -1; dx <= 1; dx += 2)
+		for(int dy = -1; dy <= 1; dy += 2)
+			for(float t = 0.0f; t <= len; t += w * 0.5f){
+				const float px = x + dx * (gap + t) * 0.7071f, py = y + dy * (gap + t) * 0.7071f;
+				CSprite2d::DrawRect(CRect(px - w / 2, py - w / 2, px + w / 2, py + w / 2), colour);
+			}
+}
+
+// a shot: the clip's count went down (any gun, however it fires) - the camera kicked up and a little aside, by the
+// weapon's damage, and the pad shaken
+static void
+detectShot(CPlayerPed *player)
+{
+	static int32 lastClip = -1;
+	static eWeaponType lastWeapon;
+	CWeapon *weapon = player->GetWeapon();
+	if(weapon->m_eWeaponType == lastWeapon && weapon->m_nAmmoInClip < lastClip){
+		CWeaponInfo *info = CWeaponInfo::GetWeaponInfo(weapon->m_eWeaponType);
+		const float kick = DEGTORAD(Clamp(info->m_nDamage * 0.04f, 0.4f, 3.0f));
+		kickAlpha += kick;
+		kickBeta += kick * 0.25f * ((CGeneral::GetRandomNumber() & 1) ? 1.0f : -1.0f);
+		CPad::GetPad(0)->StartShake(80, (uint8)Clamp(90 + info->m_nDamage * 2, 0, 255));
+	}
+	lastClip = weapon->m_nAmmoInClip;
+	lastWeapon = weapon->m_eWeaponType;
 }
 
 // once every 2 s while aiming, what the assist sees (the boot trace): whether it runs at all, and its target
@@ -115,12 +179,27 @@ AimAssist(CCam &cam, float &alphaOffset, float &betaOffset)
 
 	CPlayerPed *player = FindPlayerPed();
 	const bool aimingNow = player != nil && aiming(player);
+	blend += ((aimingNow ? 1.0f : 0.0f) - blend) * (1.0f - Pow(0.6f, CTimer::GetTimeStep()));
+	onTarget = false;
+
+	// the kick: a third of what is left each 50 Hz step
+	if(kickAlpha != 0.0f || kickBeta != 0.0f){
+		const float k = 1.0f - Pow(0.66f, CTimer::GetTimeStep());
+		alphaOffset += kickAlpha * k;
+		betaOffset += kickBeta * k;
+		kickAlpha -= kickAlpha * k;
+		kickBeta -= kickBeta * k;
+		if(Abs(kickAlpha) < 1e-4f && Abs(kickBeta) < 1e-4f)
+			kickAlpha = kickBeta = 0.0f;
+	}
+
 	if(!aimingNow){
 		report(calls, false, nil, 0.0f);
 		wasAiming = broken = false;
 		locked = nil;
 		return;
 	}
+	detectShot(player);
 
 	// the crosshair's ray (it sits off the screen's centre) and its angles against the camera's
 	CVector source, target;
@@ -157,6 +236,7 @@ AimAssist(CCam &cam, float &alphaOffset, float &betaOffset)
 	if(best != nil && bestAngle < kFrictionCone){
 		alphaOffset *= kFriction;
 		betaOffset *= kFriction;
+		onTarget = true;
 	}
 
 	// the lock: the camera's angles eased so the crosshair's ray meets the target's chest - fast at first, then
@@ -168,7 +248,7 @@ AimAssist(CCam &cam, float &alphaOffset, float &betaOffset)
 		anglesOf(to, wantAlpha, wantBeta);
 		wantAlpha -= crossAlpha;
 		wantBeta -= crossBeta;
-		const float rate = sinceLock < 350.0f ? kSnapRate : kTrackRate;
+		const float rate = sinceLock < kSnapMs ? kSnapRate : kTrackRate;
 		const float k = 1.0f - Pow(rate, CTimer::GetTimeStep());
 		alphaOffset += (wantAlpha - cam.Alpha) * k;
 		betaOffset += wrap(wantBeta - cam.Beta) * k;

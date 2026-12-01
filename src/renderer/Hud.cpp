@@ -1,4 +1,10 @@
 #include "common.h"
+#ifdef __PS4__
+#include "vc4ps_aim.h"
+#define CROSSHAIR_COLOUR vc4ps::CrosshairColour() // red over a target (extras/vc4ps_aim.cpp)
+#else
+#define CROSSHAIR_COLOUR CRGBA(255, 255, 255, 255)
+#endif
 
 #include "Camera.h"
 #include "DMAudio.h"
@@ -281,7 +287,7 @@ void CHud::Draw()
 					rect.right = f3rdX + SCREEN_SCALE_X(32.0f * 0.6f);
 					rect.bottom = f3rdY + SCREEN_SCALE_Y(32.0f  * 0.6f);
 
-					Sprites[HUD_SITEM16].Draw(CRect(rect), CRGBA(255, 255, 255, 255),
+					Sprites[HUD_SITEM16].Draw(CRect(rect), CROSSHAIR_COLOUR,
 						0.0f, 0.0f,  1.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f);
 				}
 				else {
@@ -290,9 +296,12 @@ void CHud::Draw()
 					rect.right = f3rdX + SCREEN_SCALE_X(32.0f * 0.4f);
 					rect.bottom = f3rdY + SCREEN_SCALE_Y(32.0f  * 0.4f);
 
-					Sprites[HUD_SITEM16].Draw(CRect(rect), CRGBA(255, 255, 255, 255),
+					Sprites[HUD_SITEM16].Draw(CRect(rect), CROSSHAIR_COLOUR,
 						0.0f, 0.0f,  1.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f);
-				}
+				#ifdef __PS4__
+				vc4ps::DrawHitMarker(f3rdX, f3rdY);
+#endif
+			}
 			} else {
 				if (Mode == CCam::MODE_M16_1STPERSON ||
 				    Mode == CCam::MODE_M16_1STPERSON_RUNABOUT ||

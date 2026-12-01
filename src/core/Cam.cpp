@@ -1410,6 +1410,11 @@ CCam::Process_FollowPedWithMouse(const CVector &CameraTarget, float TargetOrient
 #endif
 		}
 	}
+#ifdef __PS4__
+	// GTA V aiming: zoomed in (15 degrees narrower) while aiming
+	const float aimBlend = vc4ps::AimBlend();
+	FOV = DefaultFOV - 15.0f * aimBlend;
+#endif
 
 	if(TheCamera.GetFading() && TheCamera.GetFadingDirection() == FADE_IN && nFadeControlThreshhold < CDraw::FadeValue ||
 	   CDraw::FadeValue > 200 ||
@@ -1456,6 +1461,15 @@ CCam::Process_FollowPedWithMouse(const CVector &CameraTarget, float TargetOrient
 	Front.x = Cos(Alpha) * -Cos(Beta);
 	Front.y = Cos(Alpha) * -Sin(Beta);
 	Front.z = Sin(Alpha);
+#ifdef __PS4__
+	// ... and over the right shoulder: the point looked at half a metre to the right and a little up, the camera closer
+	if(aimBlend > 0.0f){
+		CVector right(Front.y, -Front.x, 0.0f);
+		right.Normalise();
+		TargetCoors += right * (0.55f * aimBlend) + CVector(0.0f, 0.0f, 0.1f * aimBlend);
+		CamDist *= 1.0f - 0.35f * aimBlend;
+	}
+#endif
 	Source = TargetCoors - Front*CamDist;
 	m_cvecTargetCoorsForFudgeInter = TargetCoors;
 
