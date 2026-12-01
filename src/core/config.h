@@ -374,8 +374,12 @@ enum Config {
 #	if defined(XINPUT) || defined(GTA_HANDHELD) || defined(__PS4__)
 #		define GAMEPAD_MENU		// Add gamepad menu (on the PS4: the DualShock 4's button icons, VC4PS Settings' Button icons)
 #	endif
-#	define TRIANGLE_BACK_BUTTON
-//#	define CIRCLE_BACK_BUTTON
+#	ifdef __PS4__
+#		define CIRCLE_BACK_BUTTON	// the PS4's own convention: cross selects, circle goes back
+#	else
+#		define TRIANGLE_BACK_BUTTON
+//#		define CIRCLE_BACK_BUTTON
+#	endif
 #define LEGACY_MENU_OPTIONS			// i.e. frame sync(vsync)
 #define MUCH_SHORTER_OUTRO_SCREEN
 // #define XBOX_MESSAGE_SCREEN			// Blue background, no "saved successfully press OK" screen etc.
