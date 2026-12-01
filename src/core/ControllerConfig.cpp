@@ -2821,6 +2821,20 @@ void CControllerConfigManager::GetWideStringOfCommandKeys(uint16 action, wchar *
 		}
 #endif
 
+#ifdef __PS4__
+		// GTA V's layout: the button the action is bound to now - the tables are the original layouts', so the help
+		// text named the old controls. The icon codes are positional (~X~ is Cross or A), the numbers MapIdToButtonId's.
+		if (ps4::gLayout == 0 && CFont::ButtonsSlot != -1) {
+			static const char *glyphs[17] = { nil, "~O~", "~X~", "~Q~", "~T~", "~M~", "~V~", "~K~", "~J~",
+			                                  "TOUCHPAD", "~A~", "~C~", "OPTIONS", "~U~", "~>~", "~D~", "~<~" };
+			int32 key = GetControllerKeyAssociatedWithAction((e_ControllerAction)action, JOYSTICK);
+			if (key >= 1 && key <= 16 && glyphs[key] != nil) {
+				AsciiToUnicode(glyphs[key], wstr);
+				CMessages::WideStringCopy(text, wstr, leight);
+				return;
+			}
+		}
+#endif
 		assert(Buttons[CPad::GetPad(0)->Mode][action] != nil); // we cannot use these
 		AsciiToUnicode(Buttons[CPad::GetPad(0)->Mode][action], wstr);
 
