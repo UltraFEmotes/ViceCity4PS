@@ -40,7 +40,8 @@ extern int8_t gLightBar;  // 0 the wanted level (flashing red / blue) and otherw
 extern int8_t gVibration; // 0 off, 1 normal, 2 strong
 extern int8_t gFrameRate; // 0 30 fps, 1 60 fps, 2 unlocked
 extern int8_t gFpsCounter; // 0 off, 1 on: frames a second in a corner
-extern int8_t gAiming;     // 0 lock-on (the game's Classic controls, L2 locks onto targets as GTA V), 1 free aim (Standard)
+extern int8_t gAiming;     // 0 GTA V (free aim with aim assist, extras/vc4ps_aim.cpp), 1 lock-on (the game's Classic
+                           // controls), 2 free aim (the PC's Standard controls, no assist)
 float framesPerSecond(void);
 
 // The page's text: keys the game's .gxt files don't have (CText::Get asks here last), or null.

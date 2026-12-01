@@ -39,7 +39,7 @@
 // The button icons: the game's controller type ([Controller] Type, the controller set-up page has it too), PS2 to Xbox
 // One - the PlayStation ones share one set of glyphs (PS3BTNS.TXD), the controller picture differs
 static const char *ps4ButtonIcons[] = { "FEP_BI2", "FEP_BI3", "FEP_BI4", "FEP_BIX", "FEP_BIO" };
-static const char *ps4Aiming[] = { "FEP_ALO", "FEP_AFR" };
+static const char *ps4Aiming[] = { "FEP_AGV", "FEP_ALO", "FEP_AFR" };
 static const char *ps4Layouts[] = { "FEP_GTV", "FEP_CLS" };
 static const char *ps4LightBars[] = { "FEP_LBG", "FEM_OFF" };
 static const char *ps4Vibrations[] = { "FEM_OFF", "FEP_NRM", "FEP_STR" };

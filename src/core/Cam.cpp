@@ -25,6 +25,9 @@
 #include "MBlur.h"
 #include "SceneEdit.h"
 #include "Debug.h"
+#ifdef __PS4__
+#include "vc4ps_aim.h"
+#endif
 #include "Camera.h"
 #include "DMAudio.h"
 #include "Bike.h"
@@ -1402,6 +1405,9 @@ CCam::Process_FollowPedWithMouse(const CVector &CameraTarget, float TargetOrient
 		}else{
 			BetaOffset = LookLeftRight * fStickSens * (1.0f/14.0f) * FOV/80.0f * CTimer::GetTimeStep();
 			AlphaOffset = LookUpDown * fStickSens * (0.6f/14.0f) * FOV/80.0f * CTimer::GetTimeStep();
+#ifdef __PS4__
+			vc4ps::AimAssist(*this, AlphaOffset, BetaOffset); // GTA V-style aiming (extras/vc4ps_aim.cpp)
+#endif
 		}
 	}
 

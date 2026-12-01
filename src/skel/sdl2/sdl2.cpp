@@ -297,9 +297,10 @@ static void _psHandleVibration()
     // the game only shakes the pad with its own vibration switch on (CPad::StartShake), which reVC leaves off: the
     // VC4PS setting turns it on or off with it
     FrontEndMenuManager.m_PrefsUseVibration = ps4::gVibration != 0;
-    // aiming: lock-on is the game's Classic controls (with Standard, the PC's, the target button gives a free-aim
-    // crosshair and the mouse camera); the right stick still turns the camera (Free Cam)
-    FrontEndMenuManager.m_ControlMethod = ps4::gAiming == 0 ? CONTROL_CLASSIC : CONTROL_STANDARD;
+    // aiming: GTA V and free aim are the PC's Standard controls (the target button gives a crosshair, shots go through
+    // it), GTA V with aim assist (extras/vc4ps_aim.cpp); lock-on is the game's Classic controls. The right stick turns
+    // the camera either way (Free Cam)
+    FrontEndMenuManager.m_ControlMethod = ps4::gAiming == 1 ? CONTROL_CLASSIC : CONTROL_STANDARD;
     CCamera::m_bUseMouse3rdPerson = FrontEndMenuManager.m_ControlMethod == CONTROL_STANDARD;
     vc4ps::UpdateCheats();
 }
