@@ -1,222 +1,84 @@
-<img src="https://github.com/mrxenginner/reVC/blob/miami/res/images/logo_1024.png?raw=true" alt="reVC logo" width="200">
+# ViceCity4PS
 
-## Intro
+**GTA: Vice City running natively on a jailbroken PS4** - not emulated: the reverse-engineered game ([reVC](https://github.com/mrxenginner/reVC)) built for the console with the [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) toolchain, drawing through the PS4's own OpenGL ES library (Piglet) via [librw](https://github.com/aap/librw).
 
-In this repository you'll find the fully reversed source code for GTA VC ([miami](https://github.com/mrxenginner/reVC/tree/miami/) branch).
+Tested on a PS4 on firmware **13.50 with GoldHEN**. It boots, installs itself from your PC discs, and plays the story at 60-120 fps at 720p.
 
-It has been tested and works on Windows, Android, Linux, MacOS and FreeBSD, on x86, amd64, arm and arm64.\
-Rendering is handled either by original RenderWare (D3D8)
-or the reimplementation [librw](https://github.com/aap/librw) (D3D9, OpenGL 2.1 or above, OpenGL ES 2.0 or above).\
-Audio is done with MSS (using dlls from original GTA) or OpenAL.
+> You need your own copy of GTA: Vice City for PC. This repository has **no game data** and none of Sony's files.
 
-We cannot build for PS2 or Xbox yet. If you're interested in doing so, get in touch with us.
+## Progress
 
-## Installation
+Rough estimates as of 2026-12-01, from playing it on the console.
 
-- reVC requires game assets to work, so you **must** own [a copy of GTA Vice City](https://store.steampowered.com/app/12110/Grand_Theft_Auto_Vice_City/).
-- Build reVC or download the latest build:
-  - [Windows D3D9 MSS 32bit](https://nightly.link/mrxenginner/reVC/workflows/reVC_msvc_x86/miami/reVC_Release_win-x86-librw_d3d9-mss.zip)
-  - [Windows D3D9 64bit](https://nightly.link/mrxenginner/reVC/workflows/reVC_msvc_amd64/miami/reVC_Release_win-amd64-librw_d3d9-oal.zip)
-  - [Windows OpenGL 64bit](https://nightly.link/mrxenginner/reVC/workflows/reVC_msvc_amd64/miami/reVC_Release_win-amd64-librw_gl3_glfw-oal.zip)
-  - [Linux 64bit](https://nightly.link/mrxenginner/reVC/workflows/build-cmake-conan/miami/ubuntu-18.04-gl3.zip)
-  - [MacOS 64bit x86-64](https://nightly.link/mrxenginner/reVC/workflows/build-cmake-conan/miami/macos-latest-gl3.zip)
-  - [Android armeabi-v7a and arm64-v8a](https://nightly.link/mrxenginner/reVC/workflows/build-android/miami/revc-release.zip)
-  
-- Extract the downloaded zip over your GTA VC directory and run reVC. The zip includes the binary, updated and additional gamefiles and in case of OpenAL the required dlls.
+| Area | Done | State |
+|---|---:|---|
+| Booting and packaging | ![95%](https://progress-bar.xyz/95/) | Fake package installs and runs as an app; logs to `/data/GTAVC` |
+| Installing the game | ![95%](https://progress-bar.xyz/95/) | Installs itself from the two PC disc images (or copied game files) on first start |
+| Rendering | ![85%](https://progress-bar.xyz/85/) | World, characters, cars, HUD, cutscenes all draw correctly. Cutscene lighting uses a workaround; the colour filter runs in its Simple mode |
+| Performance | ![85%](https://progress-bar.xyz/85/) | 60-120 fps at 720p (the menu at the 120 cap). 1080p not tried yet |
+| Memory | ![80%](https://progress-bar.xyz/80/) | Graphics in their own 512 MiB video pool; no more slow picture decay. A small leftover still under watch |
+| Audio | ![90%](https://progress-bar.xyz/90/) | Radio, speech, effects and cutscene audio play |
+| Controls | ![85%](https://progress-bar.xyz/85/) | DualShock 4 with a GTA V layout or the classic one, vibration, light bar, right-stick car camera, PlayStation button prompts |
+| Menus and PS4 settings | ![70%](https://progress-bar.xyz/70/) | PS4 Settings page: layout, light bar, vibration, frame rate, FPS counter |
+| Stability | ![60%](https://progress-bar.xyz/60/) | Plays for long stretches; occasional crashes are being tracked down from the console's crash reports |
+| Saving and loading | ![50%](https://progress-bar.xyz/50/) | Should work (saves go to `/data/GTAVC/userfiles`), not confirmed on the console yet |
+| **Overall** | ![80%](https://progress-bar.xyz/80/) | **Playable** |
 
-## Screenshots
+## What's next
 
-![screen_ 1613087332](https://user-images.githubusercontent.com/1521437/107714111-f84f3200-6ccc-11eb-902e-d757481d579a.png)
-![screen_ 1613086852](https://user-images.githubusercontent.com/1521437/107714115-fa18f580-6ccc-11eb-9de5-eb4cd04865d3.png)
-![screen_ 1613086989](https://user-images.githubusercontent.com/1521437/107714103-f38a7e00-6ccc-11eb-88a3-c8c2033c51d6.png)
-![screen_ 1613087193](https://user-images.githubusercontent.com/1521437/107714106-f4bbab00-6ccc-11eb-96a9-13821d9b9684.png)
+**Fixes**
+- Random crashes in mission play: the last one (a car's wheels drawn from an empty buffer) is guarded against now, the cause is still being traced
+- Skipping a cutscene crashes the game
+- Cutscene characters lit properly by the room's lamps, instead of the minimum-light workaround
+- The sniper scope and the drunk / blur effects copy the screen, which is very slow on the PS4: they need a GPU-side version
+- Confirm saving and loading on the console
+- Remove the diagnostics that are only there for bring-up (per-frame counters, lighting readouts)
 
-## Improvements
+**Features**
+- **Cheat / trainer menu**: health, armour, weapons, wanted level, vehicles, weather, time of day
+- More PS4 settings: resolution (720p / 1080p), colour filter, rim lighting, touchpad action, deadzones and camera sensitivity
+- 1080p
+- A release package and a simpler install guide
 
-We have implemented a number of changes and improvements to the original game.
-They can be configured in `core/config.h`.
-Some of them can be toggled at runtime, some cannot.
+**Not possible**: real PS4 trophies. Homebrew can't sign a trophy set, and on firmware 13.50 the console refuses unsigned ones - even OpenOrbis's own trophy sample (tested: registration fails with `0x80551626` / `0x80551685`).
 
-* Fixed a lot of smaller and bigger bugs
-* User files (saves and settings) stored in GTA root directory
-* Settings stored in reVC.ini file instead of gta_vc.set
-* Debug menu to do and change various things (Ctrl-M to open)
-* Debug camera (Ctrl-B to toggle)
-* Rotatable camera
-* XInput controller support (Windows)
-* No loading screens between islands ("map memory usage" in menu)
-* Rendering
-  * Widescreen support (properly scaled HUD, Menu and FOV)
-  * PS2 MatFX (vehicle reflections)
-  * PS2 alpha test (better rendering of transparency)
-  * Xbox vehicle rendering
-  * Xbox world lightmap rendering (needs Xbox map)
-  * Xbox ped rim light
-  * Xbox screen rain droplets
-  * More customizable colourfilter
-* Menu
-  * More options
-  * Controller configuration menu
-  * ...
-* Can load DFFs and TXDs from other platforms, possibly with a performance penalty
-* ...
+## Installing
 
-## To-Do
+The full guide is [ps4/README.md](ps4/README.md). In short:
 
-The following things would be nice to have/do:
+1. A jailbroken PS4 with GoldHEN (FTP server on).
+2. Sony's Piglet library and shader compiler (`libScePigletv2VSH.sprx`, `libSceShaccVSH.sprx`) in `/data/self/system/common/lib/` - the same pair other OpenGL ES homebrew uses. Not included here.
+3. Your two GTA: Vice City PC disc images (`.iso`) in `/data/GTAVC/`, or the game's installed files.
+4. Install the package and start it. The first start installs the game from the discs.
 
-* Fix physics for high FPS
-* Improve performance on lower end devices, especially the OpenGL layer on the Raspberry Pi (if you have experience with this, please get in touch)
-* [PS2 port](https://github.com/mrxenginner/reVC/wiki/PS2-port)
-* Xbox port (not quite as important)
-* reverse remaining unused/debug functions
-* compare CodeWarrior build with original binary for more accurate code (very tedious)
+## Building
 
-## Modding
+macOS or Linux, with the [OpenOrbis PS4 toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) and Homebrew's LLVM:
 
-Asset modifications (models, texture, handling, script, ...) should work the same way as with original GTA for the most part.
-
-Mods that make changes to the code (dll/asi, CLEO, limit adjusters) will *not* work.
-Some things these mods do are already implemented in re3 (much of SkyGFX, GInput, SilentPatch, Widescreen fix),
-others can easily be achieved (increasing limis, see `config.h`),
-others will simply have to be rewritten and integrated into the code directly.
-Sorry for the inconvenience.
-
-## Building from Source  
-
-When using premake, you may want to point GTA_VC_RE_DIR environment variable to GTA Vice City root folder if you want the executable to be moved there via post-build script.
-
-Clone the repository with `git clone --recursive -b miami https://github.com/mrxenginner/reVC.git reVC`. Then `cd reVC` into the cloned repository.
-
-<details><summary>Android</summary>
-
-For Android using Android Studio, proceed: [Building on Android](https://github.com/mrxenginner/reVC/wiki/Building-on-Android)
-
-</details>
-
-<details><summary>Linux Premake</summary>
-
-For Linux using premake, proceed: [Building on Linux](https://github.com/mrxenginner/reVC/wiki/Building-on-Linux)
-
-</details>
-
-<details><summary>Linux Conan</summary>
-
-Install python and conan, and then run build.
 ```
-conan export vendor/librw librw/master@
-mkdir build
-cd build
-conan install .. reVC/miami@ -if build -o reVC:audio=openal -o librw:platform=gl3 -o librw:gl3_gfxlib=glfw --build missing -s reVC:build_type=RelWithDebInfo -s librw:build_type=RelWithDebInfo
-conan build .. -if build -bf build -pf package
+export OO_PS4_TOOLCHAIN=/path/to/OpenOrbis/PS4Toolchain
+python3 ps4/build.py          # dependencies, the game, the .pkg in ps4/build/pkg/
 ```
-</details>
 
-<details><summary>MacOS Premake</summary>
+## What it took
 
-For MacOS using premake, proceed: [Building on MacOS](https://github.com/mrxenginner/reVC/wiki/Building-on-MacOS)
+The things that cost the most to find, for anyone porting OpenGL ES games to the PS4:
 
-</details>
+- **A package background (`pic1.png`) covers Piglet's picture**: sound, black screen. Ship no background.
+- Piglet needs the application category **`gde`**; as a game (`gd`) it refuses to start. An application gets 768 MiB of direct memory.
+- Reading the screen back (`glReadPixels`, screen copies) goes through the CPU at ~0.34 µs a pixel: never do it per frame.
+- OpenGL ES 2 rules Piglet enforces: internal format = format, no 24-bit textures, no `GL_TEXTURE_MAX_LEVEL`, 256 vertex uniform vectors, freed buffers must not be touched by the GPU.
 
-<details><summary>FreeBSD</summary>
+The details are in the commit messages and in the comments of `vendor/librw/src/gl/gl3ps4.cpp` and `src/skel/sdl2/ps4.cpp`.
 
-For FreeBSD using premake, proceed: [Building on FreeBSD](https://github.com/mrxenginner/reVC/wiki/Building-on-FreeBSD)
+## Credits
 
-</details>
+- [reVC](https://github.com/mrxenginner/reVC) - the reverse-engineered GTA: Vice City (its original README: [README-reVC.md](README-reVC.md))
+- [librw](https://github.com/aap/librw) by aap - the RenderWare reimplementation
+- [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) - the PS4 toolchain and its Piglet sample
+- Ship of Harkinian's and Spyro's PS4 ports - Piglet's memory set-ups and what Piglet needs on newer firmware
+- [unshield](https://github.com/twogood/unshield) and zlib - the disc installer
 
-<details><summary>Windows</summary>
+## Legal
 
-Assuming you have Visual Studio 2015/2017/2019:
-- Run one of the `premake-vsXXXX.cmd` variants on root folder.
-- Open build/reVC.sln with Visual Studio and compile the solution.
-    
-Microsoft recently discontinued its downloads of the DX9 SDK. You can download an archived version here: https://archive.org/details/dxsdk_jun10
-
-**If you choose OpenAL on Windows** You must read [Running OpenAL build on Windows](https://github.com/mrxenginner/reVC/wiki/Running-OpenAL-build-on-Windows).
-</details>
-
-> :information_source: premake has an `--with-lto` option if you want the project to be compiled with Link Time Optimization.
-
-> :information_source: There are various settings in [config.h](https://github.com/mrxenginner/reVC/tree/miami/src/core/config.h), you may want to take a look there.
-
-> :information_source: reVC uses completely homebrew RenderWare-replacement rendering engine; [librw](https://github.com/aap/librw/). librw comes as submodule of re3, but you also can use LIBRW enviorenment variable to specify path to your own librw.
-
-If you feel the need, you can also use CodeWarrior 7 to compile reVC using the supplied codewarrior/reVC.mcp project - this requires the original RW34 libraries, and the DX8 SDK. The build is unstable compared to the MSVC builds though, and is mostly meant to serve as a reference.
-
-## Contributing
-As long as it's not linux/cross-platform skeleton/compatibility layer, all of the code on the repo that's not behind a preprocessor condition(like FIX_BUGS) are **completely** reversed code from original binaries.  
-
-We **don't** accept custom codes, as long as it's not wrapped via preprocessor conditions, or it's linux/cross-platform skeleton/compatibility layer.
-
-We accept only these kinds of PRs;
-
-- A new feature that exists in at least one of the GTAs (if it wasn't in III/VC then it doesn't have to be decompilation)  
-- Game, UI or UX bug fixes (if it's a fix to original code, it should be behind FIX_BUGS)
-- Platform-specific and/or unused code that's not been reversed yet
-- Makes reversed code more understandable/accurate, as in "which code would produce this assembly".
-- A new cross-platform skeleton/compatibility layer, or improvements to them
-- Translation fixes, for languages original game supported
-- Code that increase maintainability  
-
-We have a [Coding Style](https://github.com/mrxenginner/reVC/blob/miami/CODING_STYLE.md) document that isn't followed or enforced very well.
-
-Do not use features from C++11 or later.
-
-
-## History
-
-re3 was started sometime in the spring of 2018,
-initially as a way to test reversed collision and physics code
-inside the game.
-This was done by replacing single functions of the game
-with their reversed counterparts using a dll.
-
-After a bit of work the project lay dormant for about a year
-and was picked up again and pushed to github in May 2019.
-At the time I (aap) had reversed around 10k lines of code and estimated
-the final game to have around 200-250k.
-Others quickly joined the effort (Fire_Head, shfil, erorcun and Nick007J
-in time order, and Serge a bit later) and we made very quick progress
-throughout the summer of 2019
-after which the pace slowed down a bit.
-
-Due to everyone staying home during the start of the Corona pandemic
-everybody had a lot of time to work on re3 again and
-we finally got a standalone exe in April 2020 (around 180k lines by then).
-
-After the initial excitement and fixing and polishing the code further,
-reVC was started in early May 2020 by starting from re3 code,
-not by starting from scratch replacing functions with a dll.
-After a few months of mostly steady progress we considered reVC
-finished in December.
-
-Since then we have started reLCS, which is currently work in progress.
-
-
-## License
-
-This repository is offered under the [MIT License with a Proof-of-Usage condition
-(MIT-PoU)](LICENSE.md).
-
-For years this section said, honestly, that we didn't feel in a position to give this code a
-license:
-
-> We don't feel like we're in a position to give this code a license.
-> The code should only be used for educational, documentation and modding purposes.
-> We do not encourage piracy or commercial use.
-> Please keep derivate work open source and give proper credit.
-
-That instinct was right about what we own and wrong about what it did: with no licence at all,
-default copyright applies, and strictly speaking nobody had permission to fork, build or
-redistribute this — including everyone who already does. Of the licences that exist, MIT is the
-one that asserts the least: it claims nothing beyond our own contribution, restricts nobody, and
-is the closest a licence can come to the "no licence" position this project always took. Nothing
-about the standing note above changes — this remains a derivative work for educational,
-documentation and modding purposes, we still do not encourage piracy or commercial use, and
-proper credit is still expected.
-
-The Proof-of-Usage condition is an addendum to exactly one end: measuring how many automated
-systems — crawlers, code assistants, model training runs — have read this derivative work. A
-system that ingests this repository records that it did, one row in
-[`PROOF_OF_USAGE.md`](PROOF_OF_USAGE.md), and names this repository in the credits of whatever
-that produced. Nothing is owed, nothing phones home, and no human is asked for anything.
+This is a fan project with no affiliation with Rockstar Games, Take-Two Interactive or Sony. It contains no game assets: you must own GTA: Vice City. Licensed as reVC is: [LICENSE.md](LICENSE.md); librw under its own [licence](vendor/librw/LICENSE).
