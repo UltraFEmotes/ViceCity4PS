@@ -19,7 +19,7 @@ C_PcSave PcSaveHelper;
 void
 C_PcSave::SetSaveDirectory(const char *path)
 {
-#if defined ANDROID || defined __APPLE__
+#if defined ANDROID || defined __APPLE__ || defined __PS4__
 	sprintf(DefaultPCSaveFileName, "%s/%s", path, "GTAVCsf");
 #if defined ANDROID
     debug("SetSaveDirectory: %s", DefaultPCSaveFileName);
@@ -52,6 +52,9 @@ C_PcSave::SaveSlot(int32 slot)
 	PcSaveHelper.nErrorCode = SAVESTATUS_SUCCESSFUL;
 	_psGetUserFilesFolder();
 	int file = CFileMgr::OpenFile(ValidSaveName, "wb");
+#ifdef __PS4__
+	printf("[save] slot %d: %s - %s\n", slot + 1, ValidSaveName, file != 0 ? "opened" : "could not create it");
+#endif
 	if (file != 0) {
 #ifdef MISSION_REPLAY
 		if (!IsQuickSave)

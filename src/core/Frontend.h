@@ -232,6 +232,8 @@ enum eMenuScreen
 #endif
 #ifdef __PS4__
 	MENUPAGE_PS4_SETTINGS,
+	MENUPAGE_PS4_CHEATS,
+	MENUPAGE_PS4_CHEATS_WORLD,
 #endif
 #endif
 #ifdef MISSION_REPLAY

@@ -33,8 +33,13 @@
 #ifdef __PS4__
 #include "ps4.h"
 #include "main.h"
+#include "vc4ps_cheats.h"
 
-// Options > PS4 Settings (skel/sdl2/ps4.h; reVC.ini [PS4])
+// Options > VC4PS Settings, ViceCity4PS's own (skel/sdl2/ps4.h; reVC.ini [PS4]); its Cheats pages (extras/vc4ps_cheats.cpp)
+// The button icons: the game's controller type ([Controller] Type, the controller set-up page has it too), PS2 to Xbox
+// One - the PlayStation ones share one set of glyphs (PS3BTNS.TXD), the controller picture differs
+static const char *ps4ButtonIcons[] = { "FEP_BI2", "FEP_BI3", "FEP_BI4", "FEP_BIX", "FEP_BIO" };
+static const char *ps4Aiming[] = { "FEP_ALO", "FEP_AFR" };
 static const char *ps4Layouts[] = { "FEP_GTV", "FEP_CLS" };
 static const char *ps4LightBars[] = { "FEP_LBG", "FEM_OFF" };
 static const char *ps4Vibrations[] = { "FEM_OFF", "FEP_NRM", "FEP_STR" };
@@ -833,11 +838,44 @@ CMenuScreenCustom aScreens[] = {
 	// MENUPAGE_PS4_SETTINGS
 	{ "FEO_PS4", MENUPAGE_OPTIONS, new CCustomScreenLayout({40, 78, 25, true}), nil,
 		MENUACTION_CFO_SELECT, "FEP_LAY", { new CCFOSelect(&ps4::gLayout, "PS4", "ControlsLayout", ps4Layouts, ARRAY_SIZE(ps4Layouts), false, Ps4LayoutAfterChange) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_SELECT, "FEP_AIM", { new CCFOSelect(&ps4::gAiming, "PS4", "Aiming", ps4Aiming, ARRAY_SIZE(ps4Aiming), false) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_SELECT, "FEP_BIC", { new CCFOSelect((int8*)&FrontEndMenuManager.m_PrefsControllerType, "Controller", "Type", ps4ButtonIcons, ARRAY_SIZE(ps4ButtonIcons), false, ControllerTypeAfterChange) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_CFO_SELECT, "FEP_LBR", { new CCFOSelect(&ps4::gLightBar, "PS4", "LightBar", ps4LightBars, ARRAY_SIZE(ps4LightBars), false) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_CFO_SELECT, "FEP_VIB", { new CCFOSelect(&ps4::gVibration, "PS4", "Vibration", ps4Vibrations, ARRAY_SIZE(ps4Vibrations), false) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_CFO_SELECT, "FEP_FPS", { new CCFOSelect(&ps4::gFrameRate, "PS4", "FrameRate", ps4FrameRates, ARRAY_SIZE(ps4FrameRates), false) }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_CFO_SELECT, "FEP_FPC", { new CCFOSelect(&ps4::gFpsCounter, "PS4", "FpsCounter", off_on, 2, false) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_SELECT, "FEP_CAM", { new CCFOSelect((int8*)&TheCamera.bFreeCam, "Display", "FreeCam", off_on, 2, false) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CHANGEMENU, "FEP_CHT", { nil, SAVESLOT_NONE, MENUPAGE_PS4_CHEATS }, 0, 0, MENUALIGN_LEFT,
 		MENUACTION_GOBACK,     "FEDS_TB", { nil, SAVESLOT_NONE, MENUPAGE_NONE }, 320, 0, MENUALIGN_CENTER,
+	},
+
+	// MENUPAGE_PS4_CHEATS
+	{ "FEP_CHT", MENUPAGE_PS4_SETTINGS, new CCustomScreenLayout({40, 78, 25, true}), nil,
+		MENUACTION_CFO_DYNAMIC, "FEP_CHE", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::HealthPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CAR", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::ArmourPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CWE", { new CCFODynamic(nil, nil, nil, vc4ps::WeaponsDraw, vc4ps::WeaponsPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CMO", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::MoneyPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CWU", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::WantedUpPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CWC", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::WantedClearPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CNW", { new CCFODynamic(nil, nil, nil, vc4ps::NeverWantedDraw, vc4ps::NeverWantedPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CGM", { new CCFODynamic(nil, nil, nil, vc4ps::GodModeDraw, vc4ps::GodModePress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CHANGEMENU,  "FEP_CMR", { nil, SAVESLOT_NONE, MENUPAGE_PS4_CHEATS_WORLD }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_GOBACK,      "FEDS_TB", { nil, SAVESLOT_NONE, MENUPAGE_NONE }, 320, 0, MENUALIGN_CENTER,
+	},
+
+	// MENUPAGE_PS4_CHEATS_WORLD
+	{ "FEP_CMR", MENUPAGE_PS4_CHEATS, new CCustomScreenLayout({40, 78, 25, true}), nil,
+		MENUACTION_CFO_DYNAMIC, "FEP_CVE", { new CCFODynamic(nil, nil, nil, vc4ps::VehicleDraw, vc4ps::VehiclePress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CWT", { new CCFODynamic(nil, nil, nil, vc4ps::WeatherDraw, vc4ps::WeatherPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CFC", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::FastClockPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CSM", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::SlowMotionPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CPK", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::PinkCarsPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CBK", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::BlackCarsPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CFL", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::FlyingCarsPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CBU", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::BlowUpCarsPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CMY", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::MayhemPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_CFO_DYNAMIC, "FEP_CEA", { new CCFODynamic(nil, nil, nil, vc4ps::CheatActionDraw, vc4ps::EveryoneAttacksPress) }, 0, 0, MENUALIGN_LEFT,
+		MENUACTION_GOBACK,      "FEDS_TB", { nil, SAVESLOT_NONE, MENUPAGE_NONE }, 320, 0, MENUALIGN_CENTER,
 	},
 #endif
 

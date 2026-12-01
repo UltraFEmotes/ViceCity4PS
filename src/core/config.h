@@ -371,8 +371,8 @@ enum Config {
 //#	define PS2_MENU_USEALLPAGEICONS
 #else
 #	define MAP_ENHANCEMENTS			// Adding waypoint and better mouse support
-#	if defined(XINPUT) || defined(GTA_HANDHELD)
-#		define GAMEPAD_MENU		// Add gamepad menu
+#	if defined(XINPUT) || defined(GTA_HANDHELD) || defined(__PS4__)
+#		define GAMEPAD_MENU		// Add gamepad menu (on the PS4: the DualShock 4's button icons, VC4PS Settings' Button icons)
 #	endif
 #	define TRIANGLE_BACK_BUTTON
 //#	define CIRCLE_BACK_BUTTON

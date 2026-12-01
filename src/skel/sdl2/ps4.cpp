@@ -153,6 +153,7 @@ int8_t gLightBar = 0;
 int8_t gVibration = 1;
 int8_t gFrameRate = 0;
 int8_t gFpsCounter = 0;
+int8_t gAiming = 0;
 
 // frames a second, smoothed by frameDone (the FPS counter, core/main.cpp)
 float
@@ -165,7 +166,37 @@ const uint16_t *
 text(const char *key)
 {
 	static const struct { const char *key, *text; } table[] = {
-		{ "FEO_PS4", "PS4 Settings" },
+		{ "FEO_PS4", "VC4PS Settings" },
+		{ "FEP_BIC", "Button icons" },
+		{ "FEP_BI2", "PS2" },
+		{ "FEP_BI3", "PS3" },
+		{ "FEP_BI4", "PS4" },
+		{ "FEP_BIX", "Xbox 360" },
+		{ "FEP_BIO", "Xbox One / Series" },
+		{ "FEP_CAM", "Vehicle camera (right stick)" },
+		{ "FEP_AIM", "Aiming" },
+		{ "FEP_ALO", "Lock-on" },
+		{ "FEP_AFR", "Free aim" },
+		{ "FEP_CHT", "Cheats" },
+		{ "FEP_CHE", "Health" },
+		{ "FEP_CAR", "Armour" },
+		{ "FEP_CWE", "Weapons" },
+		{ "FEP_CMO", "Money" },
+		{ "FEP_CWU", "Raise wanted level" },
+		{ "FEP_CWC", "Clear wanted level" },
+		{ "FEP_CNW", "Never wanted" },
+		{ "FEP_CGM", "God mode" },
+		{ "FEP_CMR", "World and vehicles" },
+		{ "FEP_CVE", "Spawn vehicle" },
+		{ "FEP_CWT", "Weather" },
+		{ "FEP_CFC", "Fast clock" },
+		{ "FEP_CSM", "Slow motion" },
+		{ "FEP_CPK", "Pink traffic" },
+		{ "FEP_CBK", "Black traffic" },
+		{ "FEP_CFL", "Flying cars" },
+		{ "FEP_CBU", "Blow up all cars" },
+		{ "FEP_CMY", "Mayhem" },
+		{ "FEP_CEA", "Everyone attacks me" },
 		{ "FEP_LAY", "Controls layout" },
 		{ "FEP_GTV", "GTA V" },
 		{ "FEP_CLS", "Classic" },
